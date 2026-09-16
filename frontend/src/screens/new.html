@@ -1,0 +1,411 @@
+<style>
+
+        body {
+            background-color: #0b0f19;
+            color: #e4e1ed;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glass-panel-top {
+            background: rgba(31, 31, 39, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .step-transition {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #c0c1ff !important;
+            box-shadow: 0 0 0 4px rgba(192, 193, 255, 0.1);
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 2s infinite ease-in-out;
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(0.98); }
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    
+</style>
+
+<!-- Sidebar Navigation -->
+<nav class="h-screen w-20 fixed left-0 top-0 border-r border-white/10 bg-surface-container/80 backdrop-blur-xl flex flex-col items-center py-8 gap-y-6 z-50 shadow-sm">
+<div class="font-headline-md text-headline-md text-primary font-bold tracking-tighter mb-8">B</div>
+<button class="text-on-surface-variant hover:bg-surface-variant/50 transition-colors p-3 rounded-xl scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">dashboard</span>
+</button>
+<button class="text-primary bg-secondary-container/20 p-3 rounded-xl scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">add_box</span>
+</button>
+<button class="text-on-surface-variant hover:bg-surface-variant/50 transition-colors p-3 rounded-xl scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">history</span>
+</button>
+<button class="text-on-surface-variant hover:bg-surface-variant/50 transition-colors p-3 rounded-xl scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">health_and_safety</span>
+</button>
+<div class="mt-auto">
+<img alt="Engineer Profile" class="w-10 h-10 rounded-full border border-white/10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdY1pL3Igk__5e5WbJ_4FJ8O2P7KJhxTaPvbmEV42Ddv2vvj2kMHoQBOAB9lK-tcj-hi4cAWbD_EE9zC1KtZ8bMoOVnxqPbzYr5R68fInHRckJQKkq2gZy7j_cUJZu4W737vkIHfK5FAoH74EexLj7z7IlcnqHOOqvoy-ya804mwiJ9pl8T9duGR77JrZIE4x93n67fXeB2fklv97GigK_VxcDr4KzpAgyHBkGOU_XfONKowhFLOfpogYFSlhyZN1-004YykezXNs"/>
+</div>
+</nav>
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 right-0 w-[calc(100%-80px)] h-16 bg-surface/50 backdrop-blur-md flex justify-between items-center px-10 border-b border-white/5 z-40">
+<div class="flex items-center gap-4">
+<span class="font-headline-sm text-headline-sm text-on-surface">BridgeAI Dashboard</span>
+<span class="font-label-caps text-label-caps text-primary bg-primary/10 px-2 py-1 rounded">V2.4 PRO</span>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2 text-primary font-body-md">
+<span class="material-symbols-outlined text-[18px]">sensors</span>
+<span>Backend Connected</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-surface-tint transition-opacity cursor-pointer">account_circle</span>
+</div>
+</header>
+<main class="ml-20 pt-24 pb-12 px-10 min-h-screen">
+<div class="max-w-6xl mx-auto">
+<!-- Header Section -->
+<div class="mb-10">
+<h1 class="font-headline-lg text-headline-lg text-on-background mb-2">New Engineering Design</h1>
+<p class="text-on-surface-variant max-w-2xl">Configure structural parameters for automated stress analysis. Ensure all dimensions adhere to Eurocode or AASHTO standards.</p>
+</div>
+<div class="grid grid-cols-12 gap-8">
+<!-- Wizard Progress & Form (Left 8 cols) -->
+<div class="col-span-12 lg:col-span-8 space-y-8">
+<!-- Progress Stepper -->
+<div class="glass-panel rounded-xl p-6 flex justify-between items-center">
+<div class="flex items-center gap-4 step-indicator active" data-step="1">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold">1</div>
+<span class="font-label-caps text-label-caps text-on-surface">Core Geometry</span>
+</div>
+<div class="h-[1px] flex-grow mx-4 bg-white/10"></div>
+<div class="flex items-center gap-4 step-indicator opacity-40" data-step="2">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold">2</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Applied Stresses</span>
+</div>
+<div class="h-[1px] flex-grow mx-4 bg-white/10"></div>
+<div class="flex items-center gap-4 step-indicator opacity-40" data-step="3">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold">3</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant">Design Demands</span>
+</div>
+</div>
+<!-- Wizard Form Container -->
+<div class="glass-panel rounded-xl p-8 min-h-[500px] relative overflow-hidden">
+<!-- Step 1: Core Geometry -->
+<div class="step-content" id="step-1-content">
+<div class="mb-8">
+<h2 class="font-headline-md text-headline-md text-on-surface">Core Geometry</h2>
+<p class="text-on-surface-variant text-body-md mt-1">Define the fundamental physical dimensions of the structure.</p>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div class="col-span-2">
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Bridge Type</label>
+<select class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-body-md text-on-surface focus:border-primary transition-all" id="bridgeType">
+<option value="beam">Pre-stressed Concrete Beam</option>
+<option value="beam-down">Inverted Beam (Beams Down)</option>
+<option value="arch">Reinforced Masonry Arch</option>
+<option value="suspension">Steel Suspension</option>
+<option value="cable-stayed">Cable-Stayed Hybrid</option>
+<option value="cantilever">Cantilever Bridge</option>
+<option value="truss">Steel Truss Bridge</option>
+<option value="draw">Drawbridge (Bascule / Upward Opening)</option>
+</select>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Main Span (m)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" id="mainSpan" placeholder="80" type="number"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Deck Width (m)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" placeholder="24" type="number"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Clearance Height (m)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" placeholder="12" type="number"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Vehicles on Bridge</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" id="vehicleCount" max="40" min="1" placeholder="6" type="number" value="6"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Vehicle Speed (km/h)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" id="vehicleSpeed" max="200" min="0" placeholder="60" type="number" value="60"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Soil Composition Type</label>
+<select class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-body-md text-on-surface">
+<option>Dense Sand (φ=35°)</option>
+<option>Stiff Clay (c=100kPa)</option>
+<option>Bedrock (E=20GPa)</option>
+<option>Loose Silt</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Step 2: Applied Stresses (Hidden) -->
+<div class="step-content hidden" id="step-2-content">
+<div class="mb-8">
+<h2 class="font-headline-md text-headline-md text-on-surface">Applied Stresses</h2>
+<p class="text-on-surface-variant text-body-md mt-1">Input environmental and mechanical load factors.</p>
+</div>
+<div class="space-y-6">
+<div class="grid grid-cols-2 gap-6">
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Dead Load (kN/m²)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" type="number" value="15.5"/>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Live Load (kN/m²)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" type="number" value="5.0"/>
+</div>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Wind Speed Velocity (m/s)</label>
+<div class="flex items-center gap-4">
+<input class="flex-grow accent-primary" max="80" min="0" type="range" value="35"/>
+<span class="font-data-mono text-primary w-12 text-right">35ms</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Seismic Zone (0-5)</label>
+<select class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-body-md text-on-surface">
+<option>Zone 1: Very Low Risk</option>
+<option>Zone 2: Moderate Risk</option>
+<option>Zone 3: Elevated Risk</option>
+</select>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Thermal Expansion (ΔT)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" type="text" value="+45°C / -20°C"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Step 3: Design Demands (Hidden) -->
+<div class="step-content hidden" id="step-3-content">
+<div class="mb-8">
+<h2 class="font-headline-md text-headline-md text-on-surface">Design Demands</h2>
+<p class="text-on-surface-variant text-body-md mt-1">Set operational lifespan and maintenance thresholds.</p>
+</div>
+<div class="grid grid-cols-1 gap-6">
+<div class="bg-surface-container-highest/20 p-6 rounded-xl border border-white/5">
+<div class="flex justify-between items-center mb-4">
+<label class="font-label-caps text-label-caps text-on-surface-variant">Durability Index</label>
+<span class="text-primary font-bold">8.4/10</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[84%] shadow-[0_0_10px_rgba(192,193,255,0.5)]"></div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Service Life (Years)</label>
+<select class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-body-md text-on-surface">
+<option>50 Years</option>
+<option selected="">100 Years (Premium)</option>
+<option>120 Years (Infrastructure Critical)</option>
+</select>
+</div>
+<div>
+<label class="font-label-caps text-label-caps mb-3 block text-on-surface-variant">Avg Daily Traffic (ADT)</label>
+<input class="w-full bg-[#090c12] border border-white/10 rounded-lg p-4 font-data-mono text-on-surface" type="number" value="120000"/>
+</div>
+</div>
+</div>
+<div class="mt-8 p-6 bg-primary/5 border border-primary/20 rounded-xl flex items-start gap-4">
+<span class="material-symbols-outlined text-primary">info</span>
+<p class="text-body-md text-on-surface-variant italic">Optimization Engine ready. Submitting these parameters will initiate a Finite Element Analysis (FEA) cluster task taking approximately 45 seconds.</p>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex justify-between items-center mt-12 pt-8 border-t border-white/5">
+<button class="px-6 py-3 rounded-xl font-label-caps text-label-caps border border-white/10 text-on-surface-variant hover:bg-surface-variant/20 transition-all opacity-0 pointer-events-none" id="prevBtn">
+                                PREVIOUS STEP
+                            </button>
+<button class="px-8 py-4 rounded-xl font-label-caps text-label-caps bg-gradient-to-r from-secondary-container to-primary-container text-white shadow-lg hover:shadow-primary/20 transition-all active:scale-95" id="nextBtn">
+                                NEXT: APPLIED STRESSES
+                            </button>
+</div>
+</div>
+</div>
+<!-- Technical Monitor (Right 4 cols) -->
+<div class="col-span-12 lg:col-span-4 space-y-6">
+<div class="glass-panel rounded-xl p-6 h-full">
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-primary text-[20px]">analytics</span>
+<h3 class="font-label-caps text-label-caps text-on-surface">Real-Time Validation</h3>
+</div>
+<div class="space-y-4" id="validation-canvas">
+<!-- Safe State -->
+<div class="p-4 rounded-lg bg-surface-container-high border border-white/5" id="status-safe">
+<div class="flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-green-400">check_circle</span>
+<span class="text-body-md">Configuration compliant.</span>
+</div>
+</div>
+<!-- Alert Card (Hidden by Default) -->
+<div class="hidden animate-pulse-subtle p-5 rounded-lg bg-error-container/20 border border-error/30" id="constraint-alert">
+<div class="flex items-center gap-3 text-error mb-2">
+<span class="material-symbols-outlined">warning</span>
+<span class="font-label-caps text-label-caps">Structural Constraint Violation</span>
+</div>
+<p class="text-body-md text-on-error-container">The span (<span id="alert-span-val">0</span>m) exceeds the recommended threshold for <span id="alert-type-val">Beam</span> bridges (80m).</p>
+<div class="mt-4 pt-3 border-t border-error/10">
+<p class="text-[12px] text-on-surface-variant font-mono">CODE: E_GEOM_044</p>
+</div>
+</div>
+<!-- Technical Preview Image -->
+<div class="mt-8 rounded-xl overflow-hidden relative aspect-video border border-white/10 group">
+<div class="absolute inset-0 bg-primary/10 mix-blend-overlay z-10"></div>
+<img class="w-full h-full object-cover grayscale brightness-75 group-hover:scale-110 transition-transform duration-700" data-alt="A highly technical engineering blueprint visualization of a modern bridge structure in 3D wireframe. The aesthetic is futuristic and clinical, featuring deep slate backgrounds with glowing violet and indigo lines representing structural stress points. Technical data overlays, mathematical notations, and geometric vectors suggest precise architectural calculations in a premium dark-mode interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBzqd5YFtVmq_iRvFXgcWBfWXIGqjwsPmMQcKGOVLTXZFmLcVIMIYZb52ytizh2MmydaPU0kd7gHCsosmF5IjWQNBIy-LJdkiVAj_iafaSDaeAuzImcDV3GCT0wOCriFxujIqxjSYJmXH-t198uZN4z6-c4hVOjsddHMGTMMQIq67QZ_9VMQ23lZ253Ex5NJLrD538FKhBvtWYISoXinwkstS0Tc-e2DmRA-hXl-YYUlO4C12KIajmYwUz5E01pd9y6plmYgNzyHkw"/>
+<div class="absolute bottom-4 left-4 z-20">
+<span class="bg-black/60 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-mono text-primary border border-primary/20">PREVIEW RENDER v0.2</span>
+</div>
+</div>
+<div class="mt-6 space-y-3">
+<div class="flex justify-between text-xs font-mono text-on-surface-variant">
+<span>CALCULATION LATENCY</span>
+<span>12ms</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded-full">
+<div class="bg-surface-tint h-full w-[15%]"></div>
+</div>
+<div class="flex justify-between text-xs font-mono text-on-surface-variant">
+<span>MODEL FIDELITY</span>
+<span class="text-primary">99.8%</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<script>
+        let currentStep = 1;
+        const totalSteps = 3;
+
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const mainSpanInput = document.getElementById('mainSpan');
+        const bridgeTypeSelect = document.getElementById('bridgeType');
+        const constraintAlert = document.getElementById('constraint-alert');
+        const statusSafe = document.getElementById('status-safe');
+
+        const stepContents = [
+            document.getElementById('step-1-content'),
+            document.getElementById('step-2-content'),
+            document.getElementById('step-3-content')
+        ];
+
+        const stepIndicators = document.querySelectorAll('.step-indicator');
+
+        const stepLabels = [
+            "NEXT: APPLIED STRESSES",
+            "NEXT: DESIGN DEMANDS",
+            "INITIALIZE ANALYSIS"
+        ];
+
+        function updateUI() {
+            // Content Toggle
+            stepContents.forEach((content, idx) => {
+                if (idx + 1 === currentStep) {
+                    content.classList.remove('hidden');
+                    content.classList.add('animate-in', 'fade-in', 'duration-500');
+                } else {
+                    content.classList.add('hidden');
+                }
+            });
+
+            // Indicators
+            stepIndicators.forEach((ind, idx) => {
+                const step = idx + 1;
+                if (step < currentStep) {
+                    ind.classList.remove('opacity-40');
+                    ind.querySelector('div').innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span>';
+                    ind.querySelector('div').className = "w-8 h-8 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center font-bold border border-green-500/30";
+                } else if (step === currentStep) {
+                    ind.classList.remove('opacity-40');
+                    ind.querySelector('div').textContent = step;
+                    ind.querySelector('div').className = "w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold";
+                } else {
+                    ind.classList.add('opacity-40');
+                    ind.querySelector('div').textContent = step;
+                    ind.querySelector('div').className = "w-8 h-8 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold";
+                }
+            });
+
+            // Buttons
+            nextBtn.textContent = stepLabels[currentStep - 1];
+            if (currentStep === 1) {
+                prevBtn.classList.add('opacity-0', 'pointer-events-none');
+            } else {
+                prevBtn.classList.remove('opacity-0', 'pointer-events-none');
+            }
+
+            if (currentStep === 3) {
+                nextBtn.classList.remove('from-secondary-container', 'to-primary-container');
+                nextBtn.classList.add('from-primary', 'to-surface-tint', 'text-on-primary');
+            } else {
+                nextBtn.classList.add('from-secondary-container', 'to-primary-container');
+                nextBtn.classList.remove('from-primary', 'to-surface-tint', 'text-on-primary');
+            }
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentStep < totalSteps) {
+                currentStep++;
+                updateUI();
+            } else {
+                // Final Submission Logic
+                nextBtn.innerHTML = '<span class="material-symbols-outlined animate-spin mr-2">refresh</span> PROCESSING...';
+                setTimeout(() => {
+                    alert('Structural Analysis Environment Initialized. Check Dashboard for results.');
+                    location.reload();
+                }, 2000);
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentStep > 1) {
+                currentStep--;
+                updateUI();
+            }
+        });
+
+        // Constraint Logic
+        function validateConstraints() {
+            const span = parseFloat(mainSpanInput.value);
+            const type = bridgeTypeSelect.value;
+            
+            if (type === 'beam' && span > 80) {
+                constraintAlert.classList.remove('hidden');
+                statusSafe.classList.add('hidden');
+                document.getElementById('alert-span-val').textContent = span;
+                document.getElementById('alert-type-val').textContent = "Beam";
+            } else if (type === 'arch' && span > 200) {
+                constraintAlert.classList.remove('hidden');
+                statusSafe.classList.add('hidden');
+                document.getElementById('alert-span-val').textContent = span;
+                document.getElementById('alert-type-val').textContent = "Arch";
+            } else {
+                constraintAlert.classList.add('hidden');
+                statusSafe.classList.remove('hidden');
+            }
+        }
+
+        mainSpanInput.addEventListener('input', validateConstraints);
+        bridgeTypeSelect.addEventListener('change', validateConstraints);
+
+        // Initial UI state
+        updateUI();
+
+    </script>

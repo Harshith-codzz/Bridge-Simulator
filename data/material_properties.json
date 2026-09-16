@@ -1,0 +1,95 @@
+{
+  "Reinforced Concrete": {
+    "density_kg_m3": 2500,
+    "elastic_modulus_gpa": 30,
+    "yield_strength_mpa": 30,
+    "ultimate_strength_mpa": 40,
+    "thermal_expansion_coeff": 1.0e-5,
+    "poisson_ratio": 0.2,
+    "cost_index": 3,
+    "corrosion_resistance": 5,
+    "fatigue_resistance": 6,
+    "base_lifespan_years": 50,
+    "suitable_bridge_types": [
+      "Beam Bridge",
+      "Arch Bridge",
+      "Cantilever Bridge",
+      "Box Girder Bridge"
+    ]
+  },
+  "Prestressed Concrete": {
+    "density_kg_m3": 2500,
+    "elastic_modulus_gpa": 35,
+    "yield_strength_mpa": 45,
+    "ultimate_strength_mpa": 60,
+    "thermal_expansion_coeff": 1.0e-5,
+    "poisson_ratio": 0.2,
+    "cost_index": 5,
+    "corrosion_resistance": 6,
+    "fatigue_resistance": 7,
+    "base_lifespan_years": 75,
+    "suitable_bridge_types": [
+      "Beam Bridge",
+      "Arch Bridge",
+      "Cable-Stayed Bridge",
+      "Cantilever Bridge",
+      "Box Girder Bridge"
+    ]
+  },
+  "Structural Steel": {
+    "density_kg_m3": 7850,
+    "elastic_modulus_gpa": 200,
+    "yield_strength_mpa": 345,
+    "ultimate_strength_mpa": 450,
+    "thermal_expansion_coeff": 1.2e-5,
+    "poisson_ratio": 0.3,
+    "cost_index": 6,
+    "corrosion_resistance": 3,
+    "fatigue_resistance": 8,
+    "base_lifespan_years": 100,
+    "suitable_bridge_types": [
+      "Beam Bridge",
+      "Arch Bridge",
+      "Truss Bridge",
+      "Suspension Bridge",
+      "Cable-Stayed Bridge",
+      "Cantilever Bridge",
+      "Tied-Arch Bridge",
+      "Box Girder Bridge"
+    ]
+  },
+  "Composite Materials": {
+    "density_kg_m3": 2200,
+    "elastic_modulus_gpa": 45,
+    "yield_strength_mpa": 250,
+    "ultimate_strength_mpa": 400,
+    "thermal_expansion_coeff": 8.0e-6,
+    "poisson_ratio": 0.25,
+    "cost_index": 8,
+    "corrosion_resistance": 8,
+    "fatigue_resistance": 9,
+    "base_lifespan_years": 80,
+    "suitable_bridge_types": [
+      "Truss Bridge",
+      "Suspension Bridge",
+      "Cable-Stayed Bridge",
+      "Tied-Arch Bridge"
+    ]
+  },
+  "Fiber Reinforced Polymer (FRP)": {
+    "density_kg_m3": 1800,
+    "elastic_modulus_gpa": 40,
+    "yield_strength_mpa": 500,
+    "ultimate_strength_mpa": 800,
+    "thermal_expansion_coeff": 6.0e-6,
+    "poisson_ratio": 0.28,
+    "cost_index": 9,
+    "corrosion_resistance": 10,
+    "fatigue_resistance": 9,
+    "base_lifespan_years": 60,
+    "suitable_bridge_types": [
+      "Beam Bridge",
+      "Cable-Stayed Bridge"
+    ]
+  }
+}

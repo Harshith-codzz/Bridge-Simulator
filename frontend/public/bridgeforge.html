@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>BRIDGE SIMULATOR</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#020408;--p1:#060c14;--p2:#090f1c;--p3:#0d1628;
+  --ln:rgba(0,200,255,.09);--ln2:rgba(0,200,255,.2);--ln3:rgba(0,200,255,.42);
+  --cy:#00e5ff;--gr:#00ff8c;--rd:#ff2255;--am:#ffb400;--vi:#9b59ff;--pk:#ff6bff;
+  --wh:#e8f4ff;--dim:#253548;--mid:#4a7090;
+  --fn:'Space Grotesk',system-ui,sans-serif;--fm:'Space Mono',monospace;
+  --glow-cy:0 0 20px rgba(0,229,255,.5);--glow-gr:0 0 20px rgba(0,255,140,.5);--glow-rd:0 0 20px rgba(255,34,85,.5);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--wh);font-family:var(--fn);}
+/* Scanlines overlay for premium feel */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.015) 2px,rgba(0,0,0,.015) 4px);pointer-events:none;z-index:9999;}
+
+/* ── APP SHELL ── */
+.app{display:grid;grid-template-rows:56px 1fr 28px;height:100vh;height:100dvh;}
+.body{display:grid;grid-template-columns:300px 1fr 280px;overflow:hidden;}
+
+/* ── HEADER ── */
+header{
+  background:rgba(2,4,8,.98);border-bottom:1px solid var(--ln2);
+  display:flex;align-items:center;padding:0 18px;gap:12px;z-index:100;
+  box-shadow:0 1px 30px rgba(0,229,255,.06);
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.lhex{
+  width:28px;height:32px;
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  background:linear-gradient(135deg,#0040cc,var(--cy));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--fm);font-size:9px;font-weight:700;color:#000;
+  position:relative;
+}
+.lhex::after{content:'';position:absolute;inset:3px;clip-path:inherit;background:rgba(0,0,0,.3);}
+.lname{font-size:15px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;}
+.lname b{color:var(--cy);font-weight:300;}
+.lver{font-family:var(--fm);font-size:7px;color:var(--dim);letter-spacing:2px;display:block;margin-top:1px;}
+/* Status pill */
+.pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid;border-radius:3px;font-family:var(--fm);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;transition:all .4s;}
+.pill.safe{color:var(--gr);border-color:rgba(0,255,140,.25);background:rgba(0,255,140,.05);box-shadow:var(--glow-gr);}
+.pill.warn{color:var(--am);border-color:rgba(255,180,0,.25);background:rgba(255,180,0,.05);box-shadow:0 0 20px rgba(255,180,0,.3);}
+.pill.bad{color:var(--rd);border-color:rgba(255,34,85,.25);background:rgba(255,34,85,.05);box-shadow:var(--glow-rd);}
+.pill.live{color:var(--cy);border-color:var(--ln3);background:rgba(0,229,255,.05);box-shadow:var(--glow-cy);}
+.pd{width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:blink 1.5s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.2;transform:scale(.7)}}
+.hsp{flex:1;}
+.hbtn{padding:5px 14px;border:1px solid var(--ln2);background:transparent;color:var(--mid);border-radius:3px;cursor:pointer;font-family:var(--fn);font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;transition:all .2s;white-space:nowrap;}
+.hbtn:hover{border-color:var(--cy);color:var(--cy);box-shadow:var(--glow-cy);}
+.hbtn.prim{background:var(--wh);color:#000;border-color:var(--wh);font-weight:800;}
+.hbtn.prim:hover{background:#fff;box-shadow:0 0 24px rgba(255,255,255,.4);}
+.hbtn:disabled{opacity:.3;cursor:not-allowed;}
+/* Mode buttons in header */
+.hmode-grp{display:flex;gap:2px;background:rgba(0,229,255,.04);border:1px solid var(--ln);border-radius:4px;padding:3px;}
+.hmode{padding:4px 10px;font-family:var(--fm);font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);cursor:pointer;border-radius:2px;transition:all .2s;}
+.hmode.on{background:var(--wh);color:#000;}
+.hmode:hover:not(.on){color:var(--mid);}
+
+/* ── SIDEBARS ── */
+.sb{background:linear-gradient(180deg,var(--p1) 0%,var(--p2) 100%);border-right:1px solid var(--ln);display:flex;flex-direction:column;overflow:hidden;}
+.sb.r{border-right:none;border-left:1px solid var(--ln);}
+.sc{flex:1;overflow-y:auto;padding:14px 12px;}
+.sc::-webkit-scrollbar{width:2px;}
+.sc::-webkit-scrollbar-thumb{background:var(--ln2);border-radius:1px;}
+.st{font-family:var(--fm);font-size:8px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:2.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.st::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--ln),transparent);}
+.sec{margin-bottom:20px;}
+
+/* Type cards */
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.tc{
+  background:rgba(255,255,255,.015);border:1px solid var(--ln);
+  padding:10px 8px;border-radius:6px;cursor:pointer;text-align:center;
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.tc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:transparent;transition:.2s;}
+.tc:hover{border-color:var(--ln2);background:rgba(255,255,255,.03);}
+.tc.on{border-color:var(--cy);background:rgba(0,229,255,.06);box-shadow:0 0 16px rgba(0,229,255,.12);}
+.tc.on::before{background:linear-gradient(90deg,transparent,var(--cy),transparent);}
+.tc-i{font-size:18px;margin-bottom:5px;display:block;transition:transform .25s;}
+.tc.on .tc-i{transform:scale(1.15);}
+.tc-n{font-family:var(--fm);font-size:7.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--dim);transition:.2s;}
+.tc.on .tc-n{color:var(--cy);}
+
+/* Sliders */
+.pr{margin-bottom:14px;}
+.pt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.pl{font-size:10px;color:var(--mid);font-weight:500;}
+.pv{font-family:var(--fm);font-size:9px;color:var(--cy);background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.18);padding:2px 6px;border-radius:2px;min-width:48px;text-align:center;}
+input[type=range]{-webkit-appearance:none;width:100%;height:2px;background:var(--ln);border-radius:1px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;background:var(--cy);border-radius:50%;box-shadow:0 0 8px rgba(0,229,255,.6),0 0 2px rgba(0,229,255,.8);transition:transform .1s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3);}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;background:var(--cy);border:none;border-radius:50%;}
+
+/* Material pills */
+.mg{display:flex;gap:4px;}
+.mb{flex:1;background:rgba(255,255,255,.015);border:1px solid var(--ln);padding:7px 2px;text-align:center;font-family:var(--fm);font-size:8.5px;font-weight:700;color:var(--dim);border-radius:3px;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
+.mb.on{background:rgba(0,229,255,.07);color:var(--cy);border-color:var(--cy);box-shadow:0 0 10px rgba(0,229,255,.2);}
+.mb:hover:not(.on){color:var(--mid);border-color:var(--ln2);}
+
+/* Toggle switches */
+.sr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(0,200,255,.04);}
+.sr:last-child{border:none;}
+.sl{font-size:10px;color:var(--mid);font-weight:400;}
+.sw{width:26px;height:14px;background:var(--ln);border:1px solid var(--ln2);border-radius:7px;cursor:pointer;position:relative;transition:.2s;flex-shrink:0;}
+.sw.on{background:rgba(0,229,255,.16);border-color:var(--cy);}
+.sw::after{content:'';position:absolute;width:8px;height:8px;background:var(--dim);border-radius:50%;top:2px;left:2px;transition:.2s;}
+.sw.on::after{left:14px;background:var(--cy);box-shadow:0 0 4px var(--cy);}
+
+/* Action buttons */
+.ra{padding:12px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;}
+.rb{width:100%;padding:11px;border-radius:5px;font-family:var(--fn);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:none;transition:all .22s;position:relative;overflow:hidden;}
+.rb::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.06);opacity:0;transition:opacity .2s;}
+.rb:hover:not(:disabled)::after{opacity:1;}
+.rb.go{background:linear-gradient(135deg,#0038cc 0%,var(--cy) 100%);color:#000;font-weight:900;}
+.rb.go:hover:not(:disabled){box-shadow:0 0 30px rgba(0,229,255,.5);transform:translateY(-1px);}
+.rb.go:disabled{background:var(--p3);color:var(--dim);cursor:not-allowed;transform:none;box-shadow:none;}
+.rb.dyn{background:transparent;color:var(--cy);border:1px solid rgba(0,229,255,.4);display:none;}
+.rb.dyn:hover:not(:disabled){background:rgba(0,229,255,.08);box-shadow:var(--glow-cy);}
+.rb.dyn:disabled{opacity:.35;cursor:not-allowed;}
+.rb.seism{background:transparent;color:var(--rd);border:1px solid rgba(255,34,85,.35);display:none;}
+.rb.seism:hover:not(:disabled){background:rgba(255,34,85,.07);box-shadow:var(--glow-rd);}
+.rb.rst{background:transparent;color:var(--dim);border:1px solid var(--ln);font-size:9px;font-weight:600;}
+.rb.rst:hover{color:var(--mid);border-color:var(--ln2);}
+
+/* ── RIGHT PANEL ── */
+.bm{background:rgba(255,255,255,.018);border:1px solid var(--ln);padding:14px;border-radius:6px;margin-bottom:8px;position:relative;overflow:hidden;}
+.bm::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cy),transparent);}
+.bm-l{font-family:var(--fm);font-size:7.5px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+.bm-v{font-size:28px;font-weight:300;color:var(--wh);letter-spacing:-1px;line-height:1;}
+.bm-v sup{font-size:12px;color:var(--dim);font-weight:400;margin-left:3px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.sm{background:rgba(255,255,255,.015);border:1px solid var(--ln);padding:10px 10px 8px;border-radius:5px;position:relative;}
+.sm::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:5px 5px 0 0;}
+.sm.c::before{background:var(--cy)}.sm.g::before{background:var(--gr)}.sm.r::before{background:var(--rd)}.sm.a::before{background:var(--am)}.sm.v::before{background:var(--vi)}.sm.k::before{background:var(--pk)}
+.sm-l{font-family:var(--fm);font-size:7px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;}
+.sm-v{font-size:18px;font-weight:700;color:var(--wh);}
+.sm-v sup{font-size:9px;color:var(--dim);font-weight:400;margin-left:2px;}
+.sm.c .sm-v{color:var(--cy)}.sm.g .sm-v{color:var(--gr)}.sm.r .sm-v{color:var(--rd)}.sm.a .sm-v{color:var(--am)}.sm.v .sm-v{color:var(--vi)}.sm.k .sm-v{color:var(--pk)}
+/* Yield bar */
+.ybox{background:rgba(255,255,255,.015);border:1px solid var(--ln);padding:14px;border-radius:6px;margin-bottom:8px;}
+.yb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.yb-tl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;}
+.yb-st{font-family:var(--fm);font-size:10px;font-weight:700;}
+.yb-tr{height:5px;background:var(--ln);border-radius:3px;overflow:hidden;position:relative;}
+.yb-f{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.23,1,.32,1),background .6s;}
+.yb-lb{display:flex;justify-content:space-between;margin-top:7px;font-family:var(--fm);font-size:8px;color:var(--dim);}
+/* Graph */
+.sgw{background:rgba(0,0,0,.4);border:1px solid var(--ln);border-radius:5px;padding:10px;margin-bottom:8px;}
+.sg-t{font-family:var(--fm);font-size:7.5px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px;display:flex;justify-content:space-between;}
+.sg-t span{color:var(--cy);}
+#sGraph{display:block;width:100%;height:52px;}
+/* Seismic panel */
+.seispanel{background:rgba(255,34,85,.04);border:1px solid rgba(255,34,85,.2);border-radius:6px;padding:12px;margin-bottom:8px;display:none;}
+.seispanel.show{display:block;}
+.seis-title{font-family:var(--fm);font-size:8px;color:var(--rd);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.seis-row{display:flex;justify-content:space-between;margin-bottom:5px;}
+.seis-k{font-size:10px;color:var(--mid);}
+.seis-v{font-family:var(--fm);font-size:10px;font-weight:700;}
+/* Export buttons */
+.exb{display:flex;align-items:center;gap:10px;padding:11px;background:rgba(255,255,255,.015);border:1px solid var(--ln);border-radius:5px;cursor:pointer;transition:all .2s;margin-bottom:6px;}
+.exb:hover{border-color:var(--cy);background:rgba(0,229,255,.04);transform:translateX(3px);}
+.ex-i{width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.ex-t{font-size:10px;font-weight:700;margin-bottom:2px;color:var(--wh);}
+.ex-s{font-family:var(--fm);font-size:8px;color:var(--dim);}
+
+/* ── VIEWPORT ── */
+#vp{position:relative;overflow:hidden;background:var(--bg);}
+#cv{display:block;position:absolute;inset:0;cursor:grab;width:100%!important;height:100%!important;}
+#cv:active{cursor:grabbing;}
+/* Frame corners */
+.fc{position:absolute;width:12px;height:12px;border-color:rgba(0,229,255,.15);border-style:solid;pointer-events:none;z-index:5;}
+.fc.tl{top:8px;left:8px;border-width:1px 0 0 1px}.fc.tr{top:8px;right:8px;border-width:1px 1px 0 0}
+.fc.bl{bottom:36px;left:8px;border-width:0 0 1px 1px}.fc.br{bottom:36px;right:8px;border-width:0 1px 1px 0}
+/* VP text overlays */
+.vt{position:absolute;font-family:var(--fm);font-size:8.5px;color:var(--dim);pointer-events:none;letter-spacing:1px;text-transform:uppercase;z-index:5;line-height:1.7;}
+.vt.tl{top:12px;left:24px}.vt.tr{top:12px;right:24px;text-align:right}.vt.bl{bottom:38px;left:24px}
+.vt .hl{color:var(--cy);}
+/* View modes */
+.vmodes{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;background:rgba(2,4,8,.9);border:1px solid var(--ln2);border-radius:4px;padding:3px;z-index:10;gap:2px;backdrop-filter:blur(12px);}
+.vm{padding:5px 14px;font-family:var(--fm);font-size:8px;font-weight:700;color:var(--dim);cursor:pointer;border-radius:3px;transition:all .2s;letter-spacing:1.5px;text-transform:uppercase;}
+.vm.on{background:var(--wh);color:#000;box-shadow:0 0 10px rgba(255,255,255,.2);}
+.vm:hover:not(.on){color:var(--mid);}
+/* Camera preset buttons */
+.cpanel{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px;z-index:10;}
+.cp{width:30px;height:30px;background:rgba(2,4,8,.9);border:1px solid var(--ln2);border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;transition:all .2s;backdrop-filter:blur(8px);}
+.cp:hover,.cp.on{border-color:var(--cy);background:rgba(0,229,255,.1);box-shadow:var(--glow-cy);}
+/* Idle screen */
+#idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;transition:opacity .7s;z-index:14;}
+.idle-big{font-size:clamp(32px,7vw,68px);font-weight:800;letter-spacing:10px;color:transparent;-webkit-text-stroke:1px rgba(0,229,255,.09);text-transform:uppercase;}
+.idle-sub{font-family:var(--fm);font-size:9.5px;color:var(--dim);letter-spacing:3px;margin-top:10px;text-transform:uppercase;}
+.idle-hint{font-family:var(--fm);font-size:8px;color:rgba(42,75,110,.7);margin-top:6px;letter-spacing:2px;}
+/* Progress */
+#pgbox{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);background:rgba(6,12,20,.97);border:1px solid var(--cy);border-radius:6px;padding:16px 20px;min-width:360px;display:none;z-index:20;backdrop-filter:blur(14px);box-shadow:0 4px 40px rgba(0,229,255,.15);}
+.pg-top{display:flex;justify-content:space-between;margin-bottom:9px;}
+.pg-lbl{font-family:var(--fm);font-size:9px;color:var(--cy);letter-spacing:1.5px;text-transform:uppercase;}
+.pg-pct{font-family:var(--fm);font-size:9px;color:var(--mid);}
+.pg-bar{height:2px;background:var(--ln);border-radius:1px;overflow:hidden;}
+.pg-fill{height:100%;background:linear-gradient(90deg,#0038cc,var(--cy));width:0%;transition:width .12s;box-shadow:0 0 10px var(--cy);}
+.pg-sub{margin-top:8px;font-family:var(--fm);font-size:8px;color:var(--dim);letter-spacing:.5px;height:13px;overflow:hidden;}
+/* Telemetry HUD */
+#tel{position:absolute;top:48px;left:12px;background:rgba(2,4,8,.94);border:1px solid var(--ln2);padding:11px 13px;display:none;z-index:10;border-radius:5px;backdrop-filter:blur(10px);min-width:185px;}
+.tel-t{font-family:var(--fm);font-size:8px;color:var(--cy);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;border-bottom:1px solid var(--ln);padding-bottom:5px;}
+.tel-r{display:flex;justify-content:space-between;gap:14px;margin-bottom:4px;}
+.tel-k{font-family:var(--fm);font-size:8px;color:var(--dim);}
+.tel-v{font-family:var(--fm);font-size:8px;font-weight:700;color:var(--wh);}
+.tv-hot{color:var(--rd)!important;text-shadow:0 0 6px var(--rd);}
+.tv-ok{color:var(--gr)!important;}
+.tv-warn{color:var(--am)!important;}
+/* Health monitor */
+#health{position:absolute;top:48px;right:12px;background:rgba(2,4,8,.94);border:1px solid var(--ln2);padding:10px 12px;display:none;z-index:10;border-radius:5px;backdrop-filter:blur(10px);min-width:160px;}
+.h-title{font-family:var(--fm);font-size:8px;color:var(--cy);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;border-bottom:1px solid var(--ln);padding-bottom:5px;}
+.h-r{display:flex;justify-content:space-between;margin-bottom:4px;}
+.h-k{font-family:var(--fm);font-size:8px;color:var(--dim);}
+.h-v{font-family:var(--fm);font-size:8px;font-weight:700;}
+/* Cinematic banner */
+#cinBan{position:absolute;bottom:44px;left:50%;transform:translateX(-50%);background:rgba(2,4,8,.92);border:1px solid rgba(0,229,255,.22);padding:5px 18px;border-radius:3px;font-family:var(--fm);font-size:8.5px;color:var(--cy);letter-spacing:2.5px;text-transform:uppercase;display:none;z-index:12;pointer-events:none;}
+/* Seismic shake overlay */
+#seismicOverlay{position:absolute;inset:0;border:0 solid var(--rd);pointer-events:none;z-index:11;transition:border-width .1s,opacity .3s;opacity:0;}
+#seismicOverlay.active{opacity:1;}
+/* Compass */
+#compass{position:absolute;bottom:42px;right:12px;width:42px;height:42px;z-index:10;pointer-events:none;}
+.cmp-ring{width:100%;height:100%;border:1px solid var(--ln2);border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(2,4,8,.8);position:relative;}
+.cmp-n{font-family:var(--fm);font-size:8px;color:var(--cy);font-weight:700;}
+.cmp-tick{position:absolute;width:1px;height:6px;background:var(--dim);transform-origin:bottom center;}
+/* ── FOOTER ── */
+footer{background:rgba(2,4,8,.98);border-top:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-family:var(--fm);font-size:8.5px;color:var(--dim);letter-spacing:.8px;z-index:100;}
+.fl{display:flex;align-items:center;gap:10px;}
+.fs{width:1px;height:10px;background:var(--ln);}
+.fv{color:var(--mid);}
+/* ── MOBILE ── */
+@media(max-width:768px){
+  .app{grid-template-rows:44px 1fr;}
+  .body{grid-template-columns:1fr;}
+  .sb,.sb.r,footer{display:none!important;}
+  header{padding:0 10px;gap:8px;height:44px;}
+  .lname{font-size:13px;}
+  .lhex{width:24px;height:28px;}
+  .lver{display:none;}
+  .hmode-grp{display:none;}
+  .pill span:not(.pd){max-width:70px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  #vp{height:calc(100dvh - 44px - 54px - 34px);}
+  .vmodes .vm{padding:4px 9px;font-size:7.5px;}
+  .cpanel{right:8px;}
+  .cp{width:28px;height:28px;font-size:9px;}
+  .vt.bl,.vt.tr{display:none;}
+  .idle-big{font-size:28px;letter-spacing:5px;}
+  #pgbox{min-width:unset;width:88vw;}
+  #tel{min-width:unset;width:175px;}
+}
+/* Mobile strip + bar */
+#mstrip{display:none;position:fixed;bottom:54px;left:0;right:0;height:34px;background:rgba(2,4,8,.97);border-top:1px solid var(--ln);z-index:58;align-items:center;}
+#mbar{display:none;position:fixed;bottom:0;left:0;right:0;height:54px;background:rgba(2,4,8,.98);border-top:1px solid var(--ln2);z-index:60;align-items:center;backdrop-filter:blur(16px);}
+@media(max-width:768px){#mstrip,#mbar{display:flex;}}
+.msi{flex:1;text-align:center;border-right:1px solid var(--ln);}
+.msi:last-child{border:none;}
+.msl{font-family:var(--fm);font-size:6.5px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;}
+.msv{font-family:var(--fm);font-size:12px;font-weight:700;line-height:1.2;}
+.mt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-family:var(--fm);font-size:7px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;transition:color .15s;-webkit-tap-highlight-color:transparent;}
+.mt.on{color:var(--cy);}
+.mt-i{font-size:15px;line-height:1;}
+.mgen{flex:1.7;margin:8px 8px;background:linear-gradient(135deg,#0038cc,var(--cy));color:#000;border:none;border-radius:7px;font-family:var(--fn);font-size:11px;font-weight:900;letter-spacing:1.5px;cursor:pointer;height:38px;display:flex;align-items:center;justify-content:center;text-transform:uppercase;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s;}
+.mgen:active{box-shadow:0 0 22px rgba(0,229,255,.6);}
+.mgen:disabled{background:var(--dim);color:var(--p2);}
+#mscrim{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;}
+#mscrim.show{opacity:1;pointer-events:auto;}
+.mdr{position:fixed;bottom:0;left:0;right:0;z-index:70;background:var(--p1);border-top:1px solid var(--ln2);border-radius:14px 14px 0 0;max-height:80vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.32,0,0,1);}
+.mdr.open{transform:translateY(0);}
+.mdr-h{width:34px;height:3px;background:var(--dim);border-radius:2px;margin:9px auto 3px;flex-shrink:0;}
+.mdr-t{font-family:var(--fm);font-size:8.5px;letter-spacing:2.5px;color:var(--dim);text-transform:uppercase;text-align:center;margin-bottom:7px;flex-shrink:0;}
+.mdr-x{position:absolute;top:9px;right:12px;color:var(--dim);cursor:pointer;font-size:14px;padding:4px;}
+.mdr-b{overflow-y:auto;padding:0 12px 14px;flex:1;}
+.mdr-ra{padding:8px 0 0;border-top:1px solid var(--ln);margin-top:6px;display:flex;flex-direction:column;gap:5px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="logo">
+    <div class="lhex">BF</div>
+    <div><div class="lname">Bridge<b>Forge</b></div><div class="lver">GODMODE v9 // DIGITAL TWIN CAE</div></div>
+  </div>
+  <div class="pill safe" id="pill"><div class="pd"></div><span id="ptxt">AWAITING INPUT</span></div>
+  <div class="hsp"></div>
+  <div class="hmode-grp">
+    <div class="hmode on" onclick="setView('solid',this)">SOLID</div>
+    <div class="hmode" onclick="setView('wire',this)">WIRE</div>
+    <div class="hmode" onclick="setView('fea',this)">FEA</div>
+    <div class="hmode" onclick="setView('xray',this)">X-RAY</div>
+  </div>
+  <button class="hbtn" onclick="toggleNight()" title="N">🌙</button>
+  <button class="hbtn" onclick="startCin()" title="C">🎬</button>
+  <button class="hbtn" onclick="doReset()">↺</button>
+  <button class="hbtn prim" id="hGen" onclick="doGen()">⚡ BUILD</button>
+</header>
+
+<div class="body">
+<!-- ══ LEFT ══ -->
+<aside class="sb">
+  <div class="sc">
+    <div class="sec">
+      <div class="st">Bridge Archetype</div>
+      <div class="tg">
+        <div class="tc on" data-t="arch" onclick="setType(this)"><span class="tc-i">🌉</span><div class="tc-n">Tied Arch</div></div>
+        <div class="tc" data-t="truss" onclick="setType(this)"><span class="tc-i">🔩</span><div class="tc-n">Space Truss</div></div>
+        <div class="tc" data-t="cable" onclick="setType(this)"><span class="tc-i">🗼</span><div class="tc-n">Cable-Stayed</div></div>
+        <div class="tc" data-t="beam" onclick="setType(this)"><span class="tc-i">📏</span><div class="tc-n">Box Girder</div></div>
+        <div class="tc" data-t="susp" onclick="setType(this)"><span class="tc-i">🌃</span><div class="tc-n">Suspension</div></div>
+        <div class="tc" data-t="lattice" onclick="setType(this)"><span class="tc-i">🕸</span><div class="tc-n">Lattice Truss</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="st">Boundary Conditions</div>
+      <div class="pr"><div class="pt"><span class="pl">Clear Span (L)</span><span class="pv" id="vSpan">80 m</span></div><input type="range" id="sSpan" min="30" max="250" value="80" step="5" oninput="sp()"></div>
+      <div class="pr"><div class="pt"><span class="pl">Design Live Load</span><span class="pv" id="vLoad">350 kN</span></div><input type="range" id="sLoad" min="50" max="2500" value="350" step="25" oninput="sp()"></div>
+      <div class="pr"><div class="pt"><span class="pl">Safety Factor</span><span class="pv" id="vSafe">2.50×</span></div><input type="range" id="sSafe" min="1.5" max="5.0" value="2.5" step="0.05" oninput="sp()"></div>
+      <div class="pr"><div class="pt"><span class="pl">Road Width</span><span class="pv" id="vWidth">10 m</span></div><input type="range" id="sWidth" min="4" max="24" value="10" step="1" oninput="sp()"></div>
+    </div>
+    <div class="sec">
+      <div class="st">Material Grade</div>
+      <div class="mg">
+        <div class="mb on" onclick="setMat(this,'s235')">S235</div>
+        <div class="mb" onclick="setMat(this,'s355')">S355</div>
+        <div class="mb" onclick="setMat(this,'s460')">S460</div>
+        <div class="mb" onclick="setMat(this,'hss')">HSS</div>
+        <div class="mb" onclick="setMat(this,'titan')">Ti-6Al</div>
+      </div>
+      <div style="font-family:var(--fm);font-size:9px;color:var(--dim);text-align:center;margin-top:9px;line-height:1.7" id="matInfo">Yield: 235 MPa · E: 210 GPa · $850/ton</div>
+    </div>
+    <div class="sec">
+      <div class="st">Convoy Configuration</div>
+      <div class="pr"><div class="pt"><span class="pl">Vehicle Type</span><span class="pv" id="vVType">Heavy Truck</span></div><input type="range" id="sVType" min="0" max="4" value="1" step="1" oninput="sp()"></div>
+      <div class="pr"><div class="pt"><span class="pl">Fleet Size</span><span class="pv" id="vConvoy">3</span></div><input type="range" id="sConvoy" min="1" max="8" value="3" step="1" oninput="sp()"></div>
+      <div class="pr"><div class="pt"><span class="pl">Speed</span><span class="pv" id="vSpeed">60 km/h</span></div><input type="range" id="sSpeed" min="5" max="140" value="60" step="5" oninput="sp()"></div>
+      <div class="pr"><div class="pt"><span class="pl">Seismic Intensity</span><span class="pv" id="vSeism">0.0g</span></div><input type="range" id="sSeism" min="0" max="10" value="0" step="1" oninput="sp()"></div>
+    </div>
+    <div class="sec">
+      <div class="st">Display Options</div>
+      <div class="sr"><span class="sl">Amplify Deflection (10×)</span><div class="sw on" id="sw-def" onclick="this.classList.toggle('on')"></div></div>
+      <div class="sr"><span class="sl">Stress Glow FX</span><div class="sw on" id="sw-glow" onclick="this.classList.toggle('on')"></div></div>
+      <div class="sr"><span class="sl">Force Flow Lines</span><div class="sw on" id="sw-fl" onclick="this.classList.toggle('on')"></div></div>
+      <div class="sr"><span class="sl">Wind Load Arrows</span><div class="sw" id="sw-wind" onclick="this.classList.toggle('on');toggleWind()"></div></div>
+      <div class="sr"><span class="sl">Exhaust Particles</span><div class="sw on" id="sw-smoke" onclick="this.classList.toggle('on')"></div></div>
+      <div class="sr"><span class="sl">Auto-Rotate</span><div class="sw" id="sw-rot" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+  </div>
+  <div class="ra">
+    <button class="rb go" id="btnGen" onclick="doGen()">⚡ SYNTHESIZE DIGITAL TWIN</button>
+    <button class="rb dyn" id="btnDyn" onclick="doConvoy()">🚛 LAUNCH CONVOY ANALYSIS</button>
+    <button class="rb seism" id="btnSeism" onclick="doSeismic()">🌊 RUN SEISMIC ANALYSIS</button>
+    <button class="rb rst" onclick="doReset()">↺ Reset Workspace</button>
+  </div>
+</aside>
+
+<!-- ══ VIEWPORT ══ -->
+<div id="vp">
+  <canvas id="cv"></canvas>
+  <div class="fc tl"></div><div class="fc tr"></div><div class="fc bl"></div><div class="fc br"></div>
+  <div class="vt tl" id="vtl">BRIDGE SIMULATOR</div>
+  <div class="vt tr" id="vtr">SPAN: <span id="ovSpan" class="hl">—</span> // NODES: <span id="ovNodes" class="hl">0</span></div>
+  <div class="vt bl"><span class="hl">LMB/1-FNGR:</span>ORBIT <span class="hl">RMB/2-FNGR:</span>PAN <span class="hl">SCR/PINCH:</span>ZOOM<br><span class="hl">N:</span>NIGHT <span class="hl">C:</span>CINEMATIC <span class="hl">W:</span>WIND <span class="hl">F:</span>FRAME</div>
+
+  <div class="vmodes">
+    <div class="vm on" onclick="setView('solid',this)">Physical</div>
+    <div class="vm" onclick="setView('wire',this)">Topology</div>
+    <div class="vm" onclick="setView('fea',this)">FEA Heatmap</div>
+    <div class="vm" onclick="setView('xray',this)">X-Ray</div>
+  </div>
+
+  <div class="cpanel">
+    <div class="cp on" id="cp0" onclick="setCam(0)" title="Perspective">👁</div>
+    <div class="cp" id="cp1" onclick="setCam(1)" title="Front">▲</div>
+    <div class="cp" id="cp2" onclick="setCam(2)" title="Side">▶</div>
+    <div class="cp" id="cp3" onclick="setCam(3)" title="Top">⬆</div>
+    <div class="cp" id="cp4" onclick="setCam(4)" title="Track Vehicle">🚛</div>
+    <div class="cp" id="cp5" onclick="autoFrm()" title="Frame All">⊞</div>
+  </div>
+
+  <div id="idle">
+    <div class="idle-big">DIGITAL TWIN</div>
+    <div class="idle-sub">Configure Parameters → Synthesize</div>
+    <div class="idle-hint">N · NIGHT &nbsp;·&nbsp; C · CINEMATIC &nbsp;·&nbsp; W · WIND &nbsp;·&nbsp; F · FRAME</div>
+  </div>
+
+  <div id="pgbox">
+    <div class="pg-top"><span class="pg-lbl" id="pgLbl">INITIALIZING</span><span class="pg-pct" id="pgPct">0%</span></div>
+    <div class="pg-bar"><div class="pg-fill" id="pgFill"></div></div>
+    <div class="pg-sub" id="pgSub">></div>
+  </div>
+
+  <div id="tel">
+    <div class="tel-t">⚡ Live Telemetry</div>
+    <div class="tel-r"><span class="tel-k">Position</span><span class="tel-v" id="tPos">—</span></div>
+    <div class="tel-r"><span class="tel-k">Speed</span><span class="tel-v" id="tSpd">—</span></div>
+    <div class="tel-r"><span class="tel-k">Live Stress</span><span class="tel-v" id="tStr">—</span></div>
+    <div class="tel-r"><span class="tel-k">Deflection</span><span class="tel-v" id="tDef">—</span></div>
+    <div class="tel-r"><span class="tel-k">Safety</span><span class="tel-v" id="tSafe">—</span></div>
+    <div class="tel-r"><span class="tel-k">Load Factor</span><span class="tel-v" id="tLoad">—</span></div>
+  </div>
+
+  <div id="health">
+    <div class="h-title">🏥 Structural Health</div>
+    <div class="h-r"><span class="h-k">Status</span><span class="h-v" id="hkStat" style="color:var(--gr)">NOMINAL</span></div>
+    <div class="h-r"><span class="h-k">Utilisation</span><span class="h-v" id="hkUtil">—</span></div>
+    <div class="h-r"><span class="h-k">Fatigue Cycles</span><span class="h-v" id="hkFat">0</span></div>
+    <div class="h-r"><span class="h-k">Reserve</span><span class="h-v" id="hkRes">—</span></div>
+    <div class="h-r"><span class="h-k">Alert</span><span class="h-v" id="hkAlert" style="color:var(--gr)">CLEAR</span></div>
+  </div>
+
+  <div id="cinBan"></div>
+  <div id="seismicOverlay"></div>
+
+  <div id="compass">
+    <div class="cmp-ring" id="cmpRing">
+      <span class="cmp-n" id="cmpN">N</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RIGHT ══ -->
+<aside class="sb r">
+  <div class="sc">
+    <div class="st">Performance Analytics</div>
+    <div class="bm"><div class="bm-l">Computed Steel Mass</div><div class="bm-v" id="rMass">0.0<sup>T</sup></div></div>
+    <div class="g2">
+      <div class="sm r"><div class="sm-l">Peak Stress</div><div class="sm-v" id="rStr">0<sup>MPa</sup></div></div>
+      <div class="sm g"><div class="sm-l">Safety Factor</div><div class="sm-v" id="rSF">—<sup>×</sup></div></div>
+      <div class="sm a"><div class="sm-l">Deflection</div><div class="sm-v" id="rDef">0<sup>mm</sup></div></div>
+      <div class="sm c"><div class="sm-l">Resonance Hz</div><div class="sm-v" id="rHz">—<sup>Hz</sup></div></div>
+      <div class="sm v"><div class="sm-l">BOM Cost</div><div class="sm-v" id="rCost">$0</div></div>
+      <div class="sm k"><div class="sm-l">Impact Factor</div><div class="sm-v" id="rImpact">—</div></div>
+    </div>
+
+    <div class="ybox">
+      <div class="yb-top"><div class="yb-tl">Von Mises Yield Check</div><div class="yb-st" id="rYSt" style="color:var(--dim)">STANDBY</div></div>
+      <div class="yb-tr"><div class="yb-f" id="rYBar" style="width:0%;background:var(--cy)"></div></div>
+      <div class="yb-lb"><span>0</span><span id="rYMid" style="color:var(--wh);font-weight:700">—</span><span id="rYMax">235 MPa</span></div>
+    </div>
+
+    <div class="sgw">
+      <div class="sg-t">Stress History — Dynamic Pass<span id="sgMax">0 MPa</span></div>
+      <canvas id="sGraph"></canvas>
+    </div>
+
+    <div class="seispanel" id="seisPanel">
+      <div class="seis-title">🌊 Seismic Analysis</div>
+      <div class="seis-row"><span class="seis-k">PGA</span><span class="seis-v" id="sPGA" style="color:var(--rd)">—</span></div>
+      <div class="seis-row"><span class="seis-k">Base Shear</span><span class="seis-v" id="sShear">—</span></div>
+      <div class="seis-row"><span class="seis-k">Spectral Sa</span><span class="seis-v" id="sSa">—</span></div>
+      <div class="seis-row"><span class="seis-k">Seismic Status</span><span class="seis-v" id="sStatus" style="color:var(--gr)">—</span></div>
+    </div>
+
+    <div class="st" style="margin-top:6px">BIM Extraction</div>
+    <div class="exb" onclick="doExport('STL')"><div class="ex-i" style="background:rgba(0,229,255,.1);color:var(--cy)">⬡</div><div><div class="ex-t">Export .STL Mesh</div><div class="ex-s">Additive / Fabrication Ready</div></div></div>
+    <div class="exb" onclick="doExport('STEP')"><div class="ex-i" style="background:rgba(0,255,140,.1);color:var(--gr)">⬢</div><div><div class="ex-t">Export .STEP Model</div><div class="ex-s">SAP2000 / AutoCAD / BIM</div></div></div>
+    <div class="exb" onclick="doExport('PDF')"><div class="ex-i" style="background:rgba(255,180,0,.1);color:var(--am)">📄</div><div><div class="ex-t">Structural Report PDF</div><div class="ex-s">FEA Summary · Load Calcs</div></div></div>
+    <div class="exb" onclick="doExport('IFC')"><div class="ex-i" style="background:rgba(155,89,255,.1);color:var(--vi)">⬣</div><div><div class="ex-t">Export .IFC (BIM)</div><div class="ex-s">Revit / ArchiCAD Integration</div></div></div>
+  </div>
+</aside>
+</div>
+
+<footer>
+  <div class="fl"><span>CAM <span class="fv" id="fCam">—</span></span><div class="fs"></div><span>SOLVER <span class="fv">EULER-BERNOULLI v9</span></span><div class="fs"></div><span>ELEMENTS <span class="fv" id="fEls">0</span></span></div>
+  <div class="fl"><span>FPS <span class="fv" id="fFps">60</span></span><div class="fs"></div><span>BRIDGE <span class="fv" id="fBridge">TIED ARCH</span></span><div class="fs"></div><span>🌡 STRESS MODE</span></div>
+</footer>
+</div>
+
+<!-- ══ MOBILE ELEMENTS ══ -->
+<div id="mscrim" onclick="closeAll()"></div>
+<div class="mdr" id="mdrL">
+  <div class="mdr-h"></div><div class="mdr-t">Configuration</div><span class="mdr-x" onclick="closeAll()">✕</span>
+  <div class="mdr-b">
+    <div class="sec"><div class="st">Archetype</div><div class="tg">
+      <div class="tc on" data-t="arch" onclick="setType(this)"><span class="tc-i">🌉</span><div class="tc-n">Arch</div></div>
+      <div class="tc" data-t="truss" onclick="setType(this)"><span class="tc-i">🔩</span><div class="tc-n">Truss</div></div>
+      <div class="tc" data-t="cable" onclick="setType(this)"><span class="tc-i">🗼</span><div class="tc-n">Cable</div></div>
+      <div class="tc" data-t="beam" onclick="setType(this)"><span class="tc-i">📏</span><div class="tc-n">Girder</div></div>
+      <div class="tc" data-t="susp" onclick="setType(this)"><span class="tc-i">🌃</span><div class="tc-n">Susp.</div></div>
+      <div class="tc" data-t="lattice" onclick="setType(this)"><span class="tc-i">🕸</span><div class="tc-n">Lattice</div></div>
+    </div></div>
+    <div class="sec"><div class="st">Parameters</div>
+      <div class="pr"><div class="pt"><span class="pl">Span</span><span class="pv" id="vSpanM">80 m</span></div><input type="range" min="30" max="250" value="80" step="5" oninput="document.getElementById('sSpan').value=this.value;sp();document.getElementById('vSpanM').textContent=this.value+' m'"></div>
+      <div class="pr"><div class="pt"><span class="pl">Load</span><span class="pv" id="vLoadM">350 kN</span></div><input type="range" min="50" max="2500" value="350" step="25" oninput="document.getElementById('sLoad').value=this.value;sp();document.getElementById('vLoadM').textContent=this.value+' kN'"></div>
+      <div class="pr"><div class="pt"><span class="pl">Safety</span><span class="pv" id="vSafeM">2.50×</span></div><input type="range" min="1.5" max="5.0" value="2.5" step="0.05" oninput="document.getElementById('sSafe').value=this.value;sp();document.getElementById('vSafeM').textContent=parseFloat(this.value).toFixed(2)+'×'"></div>
+    </div>
+    <div class="sec"><div class="st">Material</div><div class="mg">
+      <div class="mb on" onclick="setMat(this,'s235')">S235</div>
+      <div class="mb" onclick="setMat(this,'s355')">S355</div>
+      <div class="mb" onclick="setMat(this,'s460')">S460</div>
+      <div class="mb" onclick="setMat(this,'hss')">HSS</div>
+      <div class="mb" onclick="setMat(this,'titan')">Ti</div>
+    </div></div>
+    <div class="sec"><div class="st">Convoy</div>
+      <div class="pr"><div class="pt"><span class="pl">Vehicle</span><span class="pv" id="vVTypeM">Truck</span></div><input type="range" min="0" max="4" value="1" step="1" oninput="document.getElementById('sVType').value=this.value;sp();document.getElementById('vVTypeM').textContent=VTYPES[+this.value]?.split('/')[0]||'Truck'"></div>
+      <div class="pr"><div class="pt"><span class="pl">Fleet</span><span class="pv" id="vConvoyM">3</span></div><input type="range" min="1" max="8" value="3" step="1" oninput="document.getElementById('sConvoy').value=this.value;sp();document.getElementById('vConvoyM').textContent=this.value"></div>
+      <div class="pr"><div class="pt"><span class="pl">Speed</span><span class="pv" id="vSpeedM">60 km/h</span></div><input type="range" min="5" max="140" value="60" step="5" oninput="document.getElementById('sSpeed').value=this.value;sp();document.getElementById('vSpeedM').textContent=this.value+' km/h'"></div>
+    </div>
+    <div class="sec"><div class="st">Render</div><div class="mg">
+      <div class="mb on" onclick="setView('solid',this);document.querySelectorAll('.vm,.hmode').forEach((v,i)=>v.classList.toggle('on',i%4===0))">SOLID</div>
+      <div class="mb" onclick="setView('wire',this);document.querySelectorAll('.vm,.hmode').forEach((v,i)=>v.classList.toggle('on',i%4===1))">WIRE</div>
+      <div class="mb" onclick="setView('fea',this);document.querySelectorAll('.vm,.hmode').forEach((v,i)=>v.classList.toggle('on',i%4===2))">FEA</div>
+      <div class="mb" onclick="setView('xray',this);document.querySelectorAll('.vm,.hmode').forEach((v,i)=>v.classList.toggle('on',i%4===3))">XRAY</div>
+    </div></div>
+    <div class="mdr-ra">
+      <button class="rb go" onclick="closeAll();doGen()">⚡ SYNTHESIZE</button>
+      <button class="rb dyn" id="mDyn" style="display:none" onclick="closeAll();doConvoy()">🚛 CONVOY</button>
+      <button class="rb seism" id="mSeism" style="display:none" onclick="closeAll();doSeismic()">🌊 SEISMIC</button>
+      <button class="rb rst" onclick="doReset();closeAll()">↺ Reset</button>
+    </div>
+  </div>
+</div>
+<div class="mdr" id="mdrR">
+  <div class="mdr-h"></div><div class="mdr-t">Analytics & Export</div><span class="mdr-x" onclick="closeAll()">✕</span>
+  <div class="mdr-b">
+    <div class="bm" style="margin-bottom:8px"><div class="bm-l">Steel Mass</div><div class="bm-v" id="rMassM">0.0<sup>T</sup></div></div>
+    <div class="g2" style="margin-bottom:8px">
+      <div class="sm r"><div class="sm-l">Stress</div><div class="sm-v" id="rStrM">—<sup>MPa</sup></div></div>
+      <div class="sm g"><div class="sm-l">Safety</div><div class="sm-v" id="rSFM">—<sup>×</sup></div></div>
+      <div class="sm a"><div class="sm-l">Deflect.</div><div class="sm-v" id="rDefM">—<sup>mm</sup></div></div>
+      <div class="sm v"><div class="sm-l">Cost</div><div class="sm-v" id="rCostM">$0</div></div>
+    </div>
+    <div class="sgw" style="margin-bottom:8px"><div class="sg-t">Stress History<span id="sgMaxM">—</span></div><canvas id="sGraphM"></canvas></div>
+    <div class="exb" onclick="doExport('STL')"><div class="ex-i" style="background:rgba(0,229,255,.1);color:var(--cy)">⬡</div><div><div class="ex-t">Export .STL</div><div class="ex-s">Fabrication Ready</div></div></div>
+    <div class="exb" onclick="doExport('PDF')"><div class="ex-i" style="background:rgba(255,180,0,.1);color:var(--am)">📄</div><div><div class="ex-t">Structural Report</div><div class="ex-s">FEA Summary</div></div></div>
+  </div>
+</div>
+<div id="mstrip">
+  <div class="msi"><div class="msl">Stress</div><div class="msv" id="mmStr" style="color:var(--rd)">—</div></div>
+  <div class="msi"><div class="msl">Safety</div><div class="msv" id="mmSf" style="color:var(--gr)">—</div></div>
+  <div class="msi"><div class="msl">Deflect</div><div class="msv" id="mmDef" style="color:var(--am)">—</div></div>
+  <div class="msi"><div class="msl">Cost</div><div class="msv" id="mmCost" style="color:var(--cy)">—</div></div>
+</div>
+<div id="mbar">
+  <div class="mt" id="mtL" onclick="toggleDr('mdrL','mtL')"><div class="mt-i">⚙</div>Config</div>
+  <button class="mgen" id="mGen" onclick="closeAll();doGen()">⚡ BUILD</button>
+  <div class="mt" id="mtR" onclick="toggleDr('mdrR','mtR')"><div class="mt-i">📊</div>Results</div>
+</div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+const MATS={
+  s235:{y:235,e:210,rho:7850,cost:850,  hex:0x607080,name:'S235 Steel'},
+  s355:{y:355,e:210,rho:7850,cost:1100, hex:0x90a0b0,name:'S355 Steel'},
+  s460:{y:460,e:210,rho:7850,cost:1450, hex:0xc0ccd8,name:'S460 Steel'},
+  hss: {y:700,e:210,rho:7850,cost:2200, hex:0xe0e8f0,name:'HSS 700'},
+  titan:{y:880,e:114,rho:4420,cost:8500,hex:0xb0c4d8,name:'Ti-6Al-4V'},
+};
+const VTYPES=['Sedan / Car','Heavy Truck','Semi Trailer','Mining Haul','Emergency / Fire'];
+const VWEIGHTS=[20,320,480,850,18];
+
+const S={
+  type:'arch',mat:'s235',view:'solid',
+  span:80,load:350,sf:2.5,width:10,
+  vtype:1,convoy:3,speed:60,seism:0,
+  hasModel:false,running:false,convoyOn:false,seismOn:false,camMode:0,
+  massKg:0,maxStr:0,maxDef:0,cost:0,hz:0,impact:0,
+};
+
+let totalVol=0,stressHist=[],vehicles=[],DECK_Y=0.3;
+let fatigue=0,windOn=false,isNight=false,cinActive=false,cinT=0;
+
+// ═══════════════════════════════════════════════════════════════
+// THREE.JS ENGINE
+// ═══════════════════════════════════════════════════════════════
+const vp=document.getElementById('vp'),cv=document.getElementById('cv');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x020408,0.0025);
+scene.background=new THREE.Color(0x020408);
+
+const camera=new THREE.PerspectiveCamera(44,1,0.5,5000);
+camera.position.set(0,40,180);
+
+// ── Lighting ──
+scene.add(new THREE.AmbientLight(0x0a1828,1.1));
+const sun=new THREE.DirectionalLight(0xffd090,3.2);
+sun.position.set(90,140,70);sun.castShadow=true;
+sun.shadow.mapSize.width=sun.shadow.mapSize.height=2048;
+sun.shadow.camera.left=-250;sun.shadow.camera.right=250;
+sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;
+sun.shadow.bias=-0.0008;scene.add(sun);
+const sky=new THREE.DirectionalLight(0x204070,0.8);sky.position.set(-100,60,-90);scene.add(sky);
+const rim=new THREE.DirectionalLight(0x001830,0.4);rim.position.set(0,-30,-150);scene.add(rim);
+const loadPtLight=new THREE.PointLight(0x00aaff,0,30);scene.add(loadPtLight);
+
+// Groups
+const envGrp=new THREE.Group(),bridgeGrp=new THREE.Group(),vehGrp=new THREE.Group();
+const flowGrp=new THREE.Group(),windGrp=new THREE.Group(),smokeGrp=new THREE.Group();
+scene.add(envGrp,bridgeGrp,vehGrp,flowGrp,windGrp,smokeGrp);
+
+// ── Star field ──
+(function(){
+  const sg=new THREE.BufferGeometry();
+  const sp=new Float32Array(2000*3);
+  for(let i=0;i<sp.length;i++)sp[i]=(Math.random()-.5)*3000;
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.35,transparent:true,opacity:.45,sizeAttenuation:true})));
+})();
+
+// ── Resize ──
+function resize(){
+  const W=vp.clientWidth||window.innerWidth;
+  const H=vp.clientHeight||(window.innerHeight-56-28);
+  if(!W||!H)return;
+  renderer.setSize(W,H,false);
+  camera.aspect=W/H;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',()=>setTimeout(resize,80));
+window.addEventListener('orientationchange',()=>setTimeout(resize,200));
+
+// ── Camera orbit ──
+let rotY=0.7,rotX=0.28,dist=180;
+const camTgt=new THREE.Vector3(),camCur=new THREE.Vector3();
+let mBtn=-1,mlx=0,mly=0;
+let t1x=0,t1y=0,t2x=0,t2y=0,pinch0=0,tPan=false;
+
+function camR(){return new THREE.Vector3(Math.cos(rotY),0,-Math.sin(rotY));}
+function camU(){const f=new THREE.Vector3(Math.sin(rotY)*Math.cos(rotX),Math.sin(rotX),Math.cos(rotY)*Math.cos(rotX));return new THREE.Vector3().crossVectors(camR(),f).normalize();}
+function panBy(dx,dy){const s=dist*.001;camTgt.addScaledVector(camR(),-dx*s);camTgt.addScaledVector(camU(),dy*s);}
+
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mousedown',e=>{mBtn=e.button;mlx=e.clientX;mly=e.clientY;});
+window.addEventListener('mouseup',()=>mBtn=-1);
+window.addEventListener('mousemove',e=>{
+  const dx=e.clientX-mlx,dy=e.clientY-mly;mlx=e.clientX;mly=e.clientY;
+  if(mBtn===0){rotY-=dx*.006;rotX-=dy*.005;rotX=Math.max(-.35,Math.min(1.45,rotX));}
+  else if(mBtn===2)panBy(dx,dy);
+});
+cv.addEventListener('wheel',e=>{dist=Math.max(15,Math.min(800,dist+e.deltaY*.18));e.preventDefault();},{passive:false});
+
+// Touch
+cv.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){tPan=false;t1x=e.touches[0].clientX;t1y=e.touches[0].clientY;}
+  if(e.touches.length===2){tPan=true;t1x=e.touches[0].clientX;t1y=e.touches[0].clientY;t2x=e.touches[1].clientX;t2y=e.touches[1].clientY;pinch0=Math.hypot(t2x-t1x,t2y-t1y);}
+  e.preventDefault();
+},{passive:false});
+window.addEventListener('touchend',e=>{if(e.touches.length<2)tPan=false;},{passive:true});
+window.addEventListener('touchmove',e=>{
+  if(e.touches.length===1&&!tPan){const dx=e.touches[0].clientX-t1x,dy=e.touches[0].clientY-t1y;t1x=e.touches[0].clientX;t1y=e.touches[0].clientY;rotY-=dx*.009;rotX-=dy*.007;rotX=Math.max(-.35,Math.min(1.45,rotX));}
+  if(e.touches.length===2){
+    const nx1=e.touches[0].clientX,ny1=e.touches[0].clientY,nx2=e.touches[1].clientX,ny2=e.touches[1].clientY;
+    const nd=Math.hypot(nx2-nx1,ny2-ny1);dist=Math.max(15,Math.min(800,dist-(nd-pinch0)*.045));pinch0=nd;
+    panBy((nx1+nx2)/2-(t1x+t2x)/2,(ny1+ny2)/2-(t1y+t2y)/2);t1x=nx1;t1y=ny1;t2x=nx2;t2y=ny2;
+  }
+},{passive:true});
+
+function autoFrm(){
+  const box=new THREE.Box3().setFromObject(bridgeGrp);
+  if(box.isEmpty()){camTgt.set(0,0,0);dist=200;return;}
+  const sz=new THREE.Vector3(),c=new THREE.Vector3();box.getSize(sz);box.getCenter(c);
+  camTgt.copy(c);dist=Math.max(60,Math.max(sz.x,sz.y,sz.z)*1.85);rotX=.28;rotY=.7;S.camMode=0;updCams();
+}
+function setCam(n){
+  S.camMode=n;updCams();
+  if(n===1){rotX=0;rotY=0;dist=S.span*1.6;}
+  else if(n===2){rotX=0;rotY=Math.PI/2;dist=S.span*1.3;}
+  else if(n===3){rotX=Math.PI*.46;rotY=0;dist=S.span*2.2;}
+  else if(n===0)autoFrm();
+}
+function updCams(){for(let i=0;i<6;i++){const e=document.getElementById('cp'+i);if(e)e.classList.toggle('on',i===S.camMode);}}
+
+// Keyboard shortcuts
+window.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(k==='f'||k==='F')autoFrm();
+  if(k==='r'||k==='R'){rotY=.7;rotX=.28;dist=S.span*1.6;camTgt.set(0,0,0);S.camMode=0;updCams();}
+  if(k==='n'||k==='N')toggleNight();
+  if(k==='c'||k==='C')cinActive?stopCin():startCin();
+  if(k==='w'||k==='W'){document.getElementById('sw-wind').classList.toggle('on');toggleWind();}
+  if(k==='1')setCam(1);if(k==='2')setCam(2);if(k==='3')setCam(3);
+});
+
+// ═══════════════════════════════════════════════════════════════
+// CLEAR GROUP HELPER
+// ═══════════════════════════════════════════════════════════════
+function cGrp(g){
+  g.traverse(c=>{
+    if(c.geometry)c.geometry.dispose();
+    if(c.material){if(Array.isArray(c.material))c.material.forEach(m=>m.dispose());else c.material.dispose();}
+  });
+  while(g.children.length)g.remove(g.children[0]);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TERRAIN BUILDER
+// ═══════════════════════════════════════════════════════════════
+function buildTerrain(){
+  cGrp(envGrp);
+  const L=S.span;
+
+  // Grid
+  const grid=new THREE.GridHelper(700,320,0x00e5ff,0x0a1525);
+  grid.material.opacity=.12;grid.material.transparent=true;grid.position.y=-23;envGrp.add(grid);
+
+  // Terrain geometry
+  const tGeo=new THREE.PlaneGeometry(800,800,180,180);tGeo.rotateX(-Math.PI/2);
+  const pos=tGeo.attributes.position.array;
+  for(let i=0;i<pos.length;i+=3){
+    const x=pos[i],z=pos[i+2],ax=Math.abs(x);
+    let h=-23;
+    if(S.type==='arch'||S.type==='truss'||S.type==='lattice'){
+      if(ax<L/2-2)h=-38-7*Math.exp(-ax*.05);
+      else if(ax<L/2+10)h=-38+(ax-(L/2-2))*3.0;
+      else h=-15+Math.pow(ax-L/2-6,.72)*.45+(Math.sin(x*.07+z*.04)*Math.cos(z*.05))*5;
+    }else if(S.type==='cable'||S.type==='susp'){
+      h=ax<L/2?-30+Math.sin(z*.04)*2.5:-23+(ax-L/2)*.05+Math.sin(x*.04)*4;
+    }else{
+      h=-23+Math.sin(x*.02)*Math.cos(z*.016)*9+Math.sin(x*.08)*2;
+    }
+    pos[i+1]=h+(Math.sin(x*.15+z*.11)*Math.cos(z*.09))*1.0;
+  }
+  tGeo.computeVertexNormals();
+  const tMesh=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({color:0x121f14,roughness:.96,flatShading:true}));
+  tMesh.receiveShadow=true;envGrp.add(tMesh);
+
+  // Rock outcrops near gorge
+  if(S.type==='arch'||S.type==='truss'||S.type==='lattice'){
+    const rMat=new THREE.MeshStandardMaterial({color:0x222018,roughness:.95,flatShading:true});
+    for(let ri=0;ri<12;ri++){
+      const side=ri%2===0?-1:1,ox=(L/2+10+Math.random()*20)*side,oz=(Math.random()-.5)*30;
+      const rs=new THREE.Mesh(new THREE.DodecahedronGeometry(3+Math.random()*4,0),rMat);
+      rs.position.set(ox,-18+Math.random()*4,oz);rs.rotation.set(Math.random(),Math.random(),Math.random());
+      rs.castShadow=rs.receiveShadow=true;envGrp.add(rs);
+    }
+    // Cliff strata
+    const cMat=new THREE.MeshStandardMaterial({color:0x1e1a10,roughness:.95,flatShading:true});
+    for(const d of[-1,1]){
+      const cg=new THREE.BoxGeometry(24,65,800*.7);
+      const cm=new THREE.Mesh(cg,cMat);cm.position.set(d*(L/2+12),-8,0);cm.castShadow=cm.receiveShadow=true;envGrp.add(cm);
+      for(let ly=-30;ly<30;ly+=7){
+        const lm=new THREE.Mesh(new THREE.BoxGeometry(24.2,.5,800*.71),new THREE.MeshStandardMaterial({color:ly%14===0?0x3a2e18:0x141010,roughness:1}));
+        lm.position.set(d*(L/2+12),ly,0);envGrp.add(lm);
+      }
+    }
+  }
+
+  // Water
+  if(S.type!=='beam'){
+    const wy=(S.type==='cable'||S.type==='susp')?-26:-32;
+    const wMat=new THREE.MeshStandardMaterial({color:0x001a44,roughness:.05,metalness:.15,transparent:true,opacity:.88});
+    const wg=new THREE.PlaneGeometry(800,800);wg.rotateX(-Math.PI/2);
+    const wtr=new THREE.Mesh(wg,wMat);wtr.position.y=wy;wtr.receiveShadow=true;envGrp.add(wtr);
+    // Foam at base of gorge walls
+    if(S.type==='arch'||S.type==='truss'||S.type==='lattice'){
+      const fg=new THREE.PlaneGeometry(16,800*.7);fg.rotateX(-Math.PI/2);
+      const fm=new THREE.MeshBasicMaterial({color:0x223355,transparent:true,opacity:.3});
+      for(const d of[-1,1]){const fr=new THREE.Mesh(fg,fm);fr.position.set(d*(L/2+4),wy+.1,0);envGrp.add(fr);}
+    }
+  }
+
+  // Instanced trees (dense)
+  const N=900,lGeo=new THREE.ConeGeometry(2,9.5,5);lGeo.translate(0,4.75,0);
+  const tGeo2=new THREE.CylinderGeometry(.3,.55,3.5);tGeo2.translate(0,1.75,0);
+  const iL=new THREE.InstancedMesh(lGeo,new THREE.MeshStandardMaterial({color:0x041808,flatShading:true}),N);
+  const iT=new THREE.InstancedMesh(tGeo2,new THREE.MeshStandardMaterial({color:0x180c06}),N);
+  const dm=new THREE.Object3D();let tc=0;
+  for(let i=0;i<5000&&tc<N;i++){
+    const tx=(Math.random()-.5)*750,tz=(Math.random()-.5)*700,ax=Math.abs(tx);
+    if(ax<L/2+12)continue;
+    const ty=-15+Math.pow(Math.max(0,ax-L/2-6)*.015,1.15)*6+(Math.sin(tx*.07)*2.5);
+    if(ty<-22||ty>70)continue;
+    dm.position.set(tx,ty,tz);dm.scale.setScalar(.5+Math.random()*.9);dm.rotation.y=Math.random()*Math.PI*2;dm.updateMatrix();
+    iL.setMatrixAt(tc,dm.matrix);iT.setMatrixAt(tc,dm.matrix);tc++;
+  }
+  iL.count=iT.count=tc;iL.castShadow=iT.castShadow=true;envGrp.add(iL,iT);
+
+  // Abutments (engineering quality)
+  const abMat=new THREE.MeshStandardMaterial({color:0x1c2230,roughness:.82,metalness:.22});
+  for(const d of[-1,1]){
+    const ab=new THREE.Mesh(new THREE.BoxGeometry(12,38,S.width+8),abMat);
+    ab.position.set(d*L/2,-16,0);ab.castShadow=ab.receiveShadow=true;envGrp.add(ab);
+    const ww=new THREE.Mesh(new THREE.BoxGeometry(20,26,3.5),abMat);
+    ww.position.set(d*(L/2+10),-20,0);envGrp.add(ww);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(13,2.5,S.width+10),new THREE.MeshStandardMaterial({color:0x2a3545,roughness:.7,metalness:.3}));
+    cap.position.set(d*L/2,1.5,0);envGrp.add(cap);
+    const bp=new THREE.Mesh(new THREE.BoxGeometry(2.5,2,S.width+6),new THREE.MeshStandardMaterial({color:0x060c14,roughness:.5,metalness:.6}));
+    bp.position.set(d*L/2,.8,0);bridgeGrp.add(bp);
+  }
+
+  // City buildings for beam bridge
+  if(S.type==='beam'){
+    const bMat=new THREE.MeshStandardMaterial({color:0x1a2535,roughness:.7,metalness:.2});
+    const wMat2=new THREE.MeshBasicMaterial({color:0xffffcc,transparent:true,opacity:.18});
+    for(let bi=0;bi<24;bi++){
+      const bx=(Math.random()-.5)*600,bz=(Math.random()-.5)*400;
+      if(Math.abs(bx)<80)continue;
+      const bh=20+Math.random()*80,bw=8+Math.random()*18,bd=8+Math.random()*18;
+      const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),bMat);
+      b.position.set(bx,-23+bh/2,bz);b.castShadow=true;envGrp.add(b);
+      // Window grid texture simulation
+      for(let wy2=4;wy2<bh-4;wy2+=5){
+        const wg2=new THREE.Mesh(new THREE.BoxGeometry(bw+.1,.5,bd+.1),wMat2);
+        wg2.position.set(bx,-23+wy2,bz);envGrp.add(wg2);
+      }
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MATERIAL FACTORY
+// ═══════════════════════════════════════════════════════════════
+function feaCol(s){
+  const f=Math.min(1,Math.max(0,s/MATS[S.mat].y));
+  if(f<.14)return new THREE.Color(0x004499);
+  if(f<.28)return new THREE.Color(0x0077cc);
+  if(f<.42)return new THREE.Color(0x00bbff);
+  if(f<.56)return new THREE.Color(0x00ff99);
+  if(f<.70)return new THREE.Color(0xffdd00);
+  if(f<.84)return new THREE.Color(0xff7700);
+  return new THREE.Color(0xff1133);
+}
+function mkMat(stress){
+  const m=MATS[S.mat],fea=S.view==='fea',wire=S.view==='wire',xray=S.view==='xray';
+  let col=new THREE.Color(m.hex),em=new THREE.Color(0,0,0);
+  if(fea){col=feaCol(stress);em=col.clone().multiplyScalar(.22);}
+  else{const f=Math.min(1,stress/m.y);col.lerp(new THREE.Color(.03,.06,.1),f*.55);}
+  return new THREE.MeshStandardMaterial({
+    color:col,emissive:em,metalness:wire?0:.82,roughness:.18,
+    wireframe:wire,transparent:xray,opacity:xray?.18:1,depthWrite:!xray,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BRIDGE BUILDER
+// ═══════════════════════════════════════════════════════════════
+function addStrut(p1,p2,rad,stress,isDeck=false){
+  const d=p1.distanceTo(p2);if(d<.01)return;
+  totalVol+=Math.PI*rad*rad*d;
+  const geo=new THREE.CylinderGeometry(rad,rad,d,10,1);geo.rotateX(Math.PI/2);
+  const mesh=new THREE.Mesh(geo,mkMat(stress));
+  mesh.position.copy(p1).lerp(p2,.5);mesh.lookAt(p2);
+  mesh.castShadow=mesh.receiveShadow=true;
+  mesh.userData={stress,isDeck,origY:mesh.position.y,x:(p1.x+p2.x)/2};
+  bridgeGrp.add(mesh);
+  for(const ep of[p1,p2]){
+    const ns=new THREE.Mesh(new THREE.SphereGeometry(rad*1.25,8,8),mkMat(stress));
+    ns.position.copy(ep);ns.castShadow=true;ns.userData={stress,isDeck:false,origY:ep.y,x:ep.x};
+    bridgeGrp.add(ns);
+  }
+}
+function addBox(x,y,w,h,d,stress,isDeck=false){
+  totalVol+=w*h*d;
+  const geo=new THREE.BoxGeometry(w,h,d);
+  const mesh=new THREE.Mesh(geo,mkMat(stress));
+  mesh.position.set(x,y,0);mesh.castShadow=mesh.receiveShadow=true;
+  mesh.userData={stress,isDeck,origY:y,x};bridgeGrp.add(mesh);
+}
+
+function buildBridge(){
+  cGrp(bridgeGrp);cGrp(flowGrp);totalVol=0;DECK_Y=0.3;
+  const L=S.span,W=S.width,m=MATS[S.mat],mS=m.y*.7;
+
+  if(S.type==='arch'){
+    const H=L*.23,segs=Math.max(20,Math.floor(L/4)),dx=L/segs;
+    const ptsL=[],ptsR=[];
+    for(let i=0;i<=segs;i++){const x=-L/2+i*dx,y=4*H*(x+L/2)*(L-(x+L/2))/(L*L);ptsL.push(new THREE.Vector3(x,y,-W/2));ptsR.push(new THREE.Vector3(x,y,W/2));}
+    const am=mkMat(mS*.87);
+    [ptsL,ptsR].forEach(pts=>{
+      const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),segs,.95,14),am);
+      t.castShadow=t.receiveShadow=true;t.userData={stress:mS*.87,isDeck:false,origY:0,x:0};bridgeGrp.add(t);
+    });
+    totalVol+=2*L*1.1*Math.PI*.9*.9;
+    for(let i=0;i<=segs;i++){
+      const x=-L/2+i*dx,xN=x+dx,s0=mS*(1-Math.pow(x/(L/2),2));
+      if(i<segs){addStrut(new THREE.Vector3(x,0,-W/2),new THREE.Vector3(xN,0,-W/2),.6,s0,true);addStrut(new THREE.Vector3(x,0,W/2),new THREE.Vector3(xN,0,W/2),.6,s0,true);addStrut(new THREE.Vector3(x,0,-W/2),new THREE.Vector3(x,0,W/2),.45,s0*.6,true);}
+      if(i>0&&i<segs){const y=4*H*(x+L/2)*(L-(x+L/2))/(L*L);addStrut(new THREE.Vector3(x,y,-W/2),new THREE.Vector3(x,0,-W/2),.17,mS*.4);addStrut(new THREE.Vector3(x,y,W/2),new THREE.Vector3(x,0,W/2),.17,mS*.4);if(y>H*.28)addStrut(new THREE.Vector3(x,y,-W/2),new THREE.Vector3(x,y,W/2),.26,mS*.27);if(i%3===0)addStrut(new THREE.Vector3(x,y,-W/2),new THREE.Vector3(x+dx*2>L/2?x:x+dx*2,4*H*(x+dx*2+L/2)*(L-(x+dx*2+L/2))/(L*L),-W/2),.32,mS*.55);}
+    }
+  }
+  else if(S.type==='truss'){
+    const pc=Math.max(8,Math.floor(L/9)),dx=L/pc,H=Math.max(7,L/8.5);
+    for(let i=0;i<pc;i++){
+      const x1=-L/2+i*dx,x2=x1+dx,xm=x1+dx/2;
+      const s1=mS*(1-Math.pow((x1+dx/2)/(L/2),2)),s2=mS*.62;
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x2,0,-W/2),.54,s1,true);
+      addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(x2,0,W/2),.54,s1,true);
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x1,0,W/2),.4,s1*.5,true);
+      addStrut(new THREE.Vector3(xm,H,-W/2),new THREE.Vector3(xm+dx,H,-W/2),.5,s1*.72);
+      addStrut(new THREE.Vector3(xm,H,W/2),new THREE.Vector3(xm+dx,H,W/2),.5,s1*.72);
+      addStrut(new THREE.Vector3(xm,H,-W/2),new THREE.Vector3(xm,H,W/2),.36,s1*.42);
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(xm,H,-W/2),.38,s2);
+      addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(xm,H,W/2),.38,s2);
+      addStrut(new THREE.Vector3(xm,H,-W/2),new THREE.Vector3(x2,0,-W/2),.38,s2);
+      addStrut(new THREE.Vector3(xm,H,W/2),new THREE.Vector3(x2,0,W/2),.38,s2);
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x1,H,-W/2),.32,s2*.82);
+      addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(x1,H,W/2),.32,s2*.82);
+      addStrut(new THREE.Vector3(x1,H,-W/2),new THREE.Vector3(x2,H,W/2),.2,s1*.35);
+    }
+  }
+  else if(S.type==='cable'){
+    const H=L*.4;
+    for(const pz of[-W/2-1.5,W/2+1.5]){
+      addStrut(new THREE.Vector3(-2,0,pz),new THREE.Vector3(0,H,pz),1.8,mS*.85);
+      addStrut(new THREE.Vector3(2,0,pz),new THREE.Vector3(0,H,pz),1.8,mS*.85);
+      for(const hy of[H*.25,H*.5,H*.75,H*.9]){addStrut(new THREE.Vector3(0,hy,pz-1.2),new THREE.Vector3(0,hy,pz+1.2),.5,mS*.22);}
+    }
+    const dS=32,ddx=L/dS;
+    for(let i=0;i<dS;i++){const xm=-L/2+(i+.5)*ddx,str=mS*(1-Math.pow(xm/(L/2),2)),dh=1.8+2.2*Math.pow(Math.abs(xm)/(L/2),2);addBox(xm,-dh/2,ddx-.1,dh,W,str,true);}
+    const cc=10;
+    for(let i=1;i<=cc;i++){const ax=(i/(cc+1))*(L/2),cy2=H*.9-(i*H/cc*.14);for(const s of[-1,1])for(const pz of[-W/2-.8,W/2+.8])addStrut(new THREE.Vector3(0,cy2,pz),new THREE.Vector3(s*ax,0,pz),.13,mS*.9);}
+  }
+  else if(S.type==='susp'){
+    // Suspension — twin towers + main cables + hangers
+    const H=L*.36,tH=H*1.05;
+    const tPos=[-L*.22,L*.22];
+    tPos.forEach(tx=>{
+      for(const pz of[-W/2-1,W/2+1]){
+        addStrut(new THREE.Vector3(tx,-8,pz),new THREE.Vector3(tx,tH,pz),1.5,mS*.88);
+        for(const cy2 of[tH*.35,tH*.65,tH*.88])addStrut(new THREE.Vector3(tx,cy2,pz-1),new THREE.Vector3(tx,cy2,pz+1),.45,mS*.2);
+      }
+    });
+    // Main catenary cables
+    const cSegs=40,cdx=L/cSegs;
+    for(const pz of[-W/2-.6,W/2+.6]){
+      const cPts=[];
+      for(let i=0;i<=cSegs;i++){
+        const x=-L/2+i*cdx,f=(x+L/2)/L;
+        const y=H*(4*f*f-4*f+.6);
+        cPts.push(new THREE.Vector3(x,Math.max(0,y),pz));
+      }
+      const ct=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cPts),cSegs,.2,10),mkMat(mS*.8));
+      ct.castShadow=true;ct.userData={stress:mS*.8,isDeck:false,origY:0,x:0};bridgeGrp.add(ct);
+    }
+    // Deck + hangers
+    const dS2=30,ddx2=L/dS2;
+    for(let i=0;i<dS2;i++){
+      const xm=-L/2+(i+.5)*ddx2,str=mS*(1-Math.pow(xm/(L/2),2));
+      addBox(xm,-.8,ddx2-.1,1.6,W,str,true);
+      const f=(xm+L/2)/L,cy3=Math.max(0,H*(4*f*f-4*f+.6));
+      if(cy3>.5){for(const pz of[-W/2-.6,W/2+.6])addStrut(new THREE.Vector3(xm,cy3,pz),new THREE.Vector3(xm,-.2,pz),.1,mS*.4);}
+    }
+  }
+  else if(S.type==='beam'){
+    const dS3=32,dx3=L/dS3;
+    for(let i=0;i<dS3;i++){
+      const xm=-L/2+(i+.5)*dx3,str=mS*(1-Math.pow(xm/(L/2),2)),dh=3.5+5*Math.pow(Math.abs(xm)/(L/2),1.6);
+      addBox(xm,-dh/2,dx3,dh,W,str,true);
+    }
+    const ss=16;for(let i=0;i<ss;i++){const x=-L/2+(i+.5)*(L/ss);addStrut(new THREE.Vector3(x,-1,-W/2),new THREE.Vector3(x,-1,W/2),.4,mS*.42);}
+  }
+  else{ // lattice
+    const pc2=Math.max(10,Math.floor(L/8)),dx4=L/pc2,H=Math.max(6,L/10);
+    for(let i=0;i<pc2;i++){
+      const x1=-L/2+i*dx4,x2=x1+dx4,xm=x1+dx4/2;
+      const s1=mS*(1-Math.pow((x1+dx4/2)/(L/2),2)),s2=mS*.55;
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x2,0,-W/2),.4,s1,true);
+      addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(x2,0,W/2),.4,s1,true);
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x1,0,W/2),.3,s1*.5,true);
+      addStrut(new THREE.Vector3(x1,H,-W/2),new THREE.Vector3(x2,H,-W/2),.35,s1*.7);
+      addStrut(new THREE.Vector3(x1,H,W/2),new THREE.Vector3(x2,H,W/2),.35,s1*.7);
+      addStrut(new THREE.Vector3(x1,H,-W/2),new THREE.Vector3(x1,H,W/2),.25,s1*.4);
+      // X cross-bracing in 3D
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x2,H,-W/2),.25,s2);
+      addStrut(new THREE.Vector3(x2,0,-W/2),new THREE.Vector3(x1,H,-W/2),.25,s2);
+      addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(x2,H,W/2),.25,s2);
+      addStrut(new THREE.Vector3(x2,0,W/2),new THREE.Vector3(x1,H,W/2),.25,s2);
+      // Lateral bracing
+      addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x1,H,W/2),.18,s2*.7);
+      addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(x1,H,-W/2),.18,s2*.7);
+      addStrut(new THREE.Vector3(xm,H/2,-W/2),new THREE.Vector3(xm,H/2,W/2),.22,s1*.45);
+    }
+  }
+
+  // Road deck surface
+  const road=new THREE.Mesh(new THREE.BoxGeometry(L,.28,W*.84),new THREE.MeshStandardMaterial({color:0x090d18,roughness:.96}));
+  road.position.set(0,.14,0);road.receiveShadow=true;bridgeGrp.add(road);
+  // Lane markings
+  for(let x=-L/2+8;x<L/2;x+=12){
+    const mk=new THREE.Mesh(new THREE.BoxGeometry(5,.05,.35),new THREE.MeshBasicMaterial({color:0xffc940,transparent:true,opacity:.6}));
+    mk.position.set(x,.3,0);bridgeGrp.add(mk);
+  }
+  // Centre dashed line
+  for(let x=-L/2+4;x<L/2;x+=8){
+    const cl=new THREE.Mesh(new THREE.BoxGeometry(4,.05,.15),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));
+    cl.position.set(x,.3,0);bridgeGrp.add(cl);
+  }
+  // Crash barriers
+  const bMat=new THREE.MeshStandardMaterial({color:0x607898,metalness:.7,roughness:.28});
+  for(const zs of[-W/2+.3,W/2-.3]){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(L,.9,.26),bMat);b.position.set(0,.6,zs);b.castShadow=true;bridgeGrp.add(b);
+    for(let xp=-L/2+3;xp<L/2;xp+=3){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,.9,.18),bMat);p.position.set(xp,.6,zs);p.castShadow=true;bridgeGrp.add(p);}
+  }
+  // Lamp posts
+  const lMat=new THREE.MeshStandardMaterial({color:0x708090,metalness:.72,roughness:.28});
+  for(let xp=-L/2+12;xp<L/2;xp+=16){
+    for(const zs of[-W/2+.5,W/2-.5]){
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5,7),lMat);pole.position.set(xp,2.8,zs);pole.castShadow=true;bridgeGrp.add(pole);
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.5,6),lMat);arm.rotation.z=Math.PI/2;arm.position.set(xp+.75,5.1,zs);bridgeGrp.add(arm);
+      const globe=new THREE.Mesh(new THREE.SphereGeometry(.24,8,8),new THREE.MeshBasicMaterial({color:0xffffcc}));globe.position.set(xp+1.5,5.1,zs);bridgeGrp.add(globe);
+      if(Math.abs(xp)<L*.3){const pl=new THREE.PointLight(0xffffaa,.5,22);pl.position.copy(globe.position);scene.add(pl);}
+    }
+  }
+
+  buildFlowLines();
+  buildWindArrows();
+
+  const cnt=bridgeGrp.children.length;
+  document.getElementById('ovNodes').textContent=cnt;
+  document.getElementById('fEls').textContent=cnt;
+}
+
+function buildFlowLines(){
+  cGrp(flowGrp);
+  const lm=new THREE.LineBasicMaterial({color:0x00ffd1,transparent:true,opacity:.22});
+  [[0,S.span*.5-1],[0,-(S.span*.5-1)]].forEach(([ax,bx])=>{
+    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(ax,DECK_Y+.5,0),new THREE.Vector3((ax+bx)/2,-2,0),new THREE.Vector3(bx,DECK_Y,0)]);
+    const lg=new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
+    flowGrp.add(new THREE.Line(lg,lm));
+  });
+  flowGrp.visible=document.getElementById('sw-fl').classList.contains('on');
+}
+
+function buildWindArrows(){
+  cGrp(windGrp);
+  if(!windOn||!S.hasModel)return;
+  const am=new THREE.MeshBasicMaterial({color:0x00aaff,transparent:true,opacity:.38});
+  for(let x=-S.span/2+10;x<S.span/2;x+=14){
+    const h=8;
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,h,7),am);sh.rotation.z=Math.PI/2;sh.position.set(x,h,S.width/2+3);windGrp.add(sh);
+    const ah=new THREE.Mesh(new THREE.ConeGeometry(.25,.8,7),am);ah.rotation.z=-Math.PI/2;ah.position.set(x-h/2-.5,h,S.width/2+3);windGrp.add(ah);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VEHICLE FACTORY
+// ═══════════════════════════════════════════════════════════════
+function makeVehicle(type,lane){
+  const g=new THREE.Group();
+  const zOff=(lane-.5)*(S.width*.25);
+  const W2=S.width;
+
+  const std=(col,met=.75,rgh=.25)=>new THREE.MeshStandardMaterial({color:col,metalness:met,roughness:rgh});
+  const wm=std(0x111111,.35,.65);
+
+  if(type===0){ // Sedan
+    const bm=std(0x1a3d70);const gm=new THREE.MeshStandardMaterial({color:0x182030,transparent:true,opacity:.58,roughness:.05});
+    const bd=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.1,1.9),bm);bd.position.y=.88;bd.castShadow=true;g.add(bd);
+    const rf=new THREE.Mesh(new THREE.BoxGeometry(2.1,.82,1.75),bm);rf.position.set(-.25,1.55,0);rf.castShadow=true;g.add(rf);
+    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(2,.62,1.7),gm),{position:new THREE.Vector3(-.25,1.57,0)}));
+    for(const[wx,wz]of[[-1.5,-.92],[1.5,-.92],[-1.5,.92],[1.5,.92]]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.2,12),wm);w.rotation.x=Math.PI/2;w.position.set(wx,.37,wz);w.castShadow=true;g.add(w);
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.21,8),std(0x808080,.9,.1));rim.rotation.x=Math.PI/2;rim.position.set(wx,.37,wz);g.add(rim);
+    }
+    const hlm=std(0xffffee,0,.05);hlm.emissive=new THREE.Color(0xffffaa);hlm.emissiveIntensity=.7;
+    for(const hz of[-.75,.75]){const hl=new THREE.Mesh(new THREE.BoxGeometry(.12,.28,.26),hlm);hl.position.set(2.12,.78,hz);g.add(hl);}
+  }
+  else if(type===1){ // Heavy Truck
+    const bm=std(0x8b1a10),cm=std(0x060a14);
+    const chassis=new THREE.Mesh(new THREE.BoxGeometry(10,.38,2.2),std(0x203040));chassis.position.y=.52;g.add(chassis);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.6,2.5),bm);cab.position.set(2.2,2.0,0);cab.castShadow=true;g.add(cab);
+    // Cab details
+    const visor=new THREE.Mesh(new THREE.BoxGeometry(.2,.5,2.6),std(0x300808));visor.position.set(3.5,3.0,0);g.add(visor);
+    const grille=new THREE.Mesh(new THREE.BoxGeometry(.16,1.4,2.5),std(0x303030,.85,.15));grille.position.set(3.6,2.0,0);g.add(grille);
+    const cargo=new THREE.Mesh(new THREE.BoxGeometry(7,2.8,2.4),cm);cargo.position.set(-2.2,2.1,0);cargo.castShadow=true;g.add(cargo);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(7.2,.25,2.42),std(0xff4400,.3,.7));stripe.position.set(-2.2,3.5,0);g.add(stripe);
+    for(const wx of[-3.8,-1.0,2.5,3.5])for(const wz of[-1.28,1.28]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.54,.54,.34,12),wm);w.rotation.x=Math.PI/2;w.position.set(wx,.54,wz);w.castShadow=true;g.add(w);
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.35,8),std(0x606070,.9,.1));rim.rotation.x=Math.PI/2;rim.position.set(wx,.54,wz);g.add(rim);
+    }
+    const ex=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,2,8),std(0x282828,.9));ex.position.set(3,2.48,1.32);g.add(ex);
+    const hlm=std(0xffffee,0,.05);hlm.emissive=new THREE.Color(0xffffaa);hlm.emissiveIntensity=.8;
+    for(const hz of[-.88,.88]){const hl=new THREE.Mesh(new THREE.BoxGeometry(.14,.28,.26),hlm);hl.position.set(3.68,2.18,hz);g.add(hl);}
+  }
+  else if(type===2){ // Semi Trailer
+    const bm=std(0x1a3a60),tm=std(0xb0b8c2);
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(16,.42,2.3),std(0x101820));frame.position.y=.6;g.add(frame);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(3.2,3,2.55),bm);cab.position.set(5.8,2.18,0);cab.castShadow=true;g.add(cab);
+    const trailer=new THREE.Mesh(new THREE.BoxGeometry(13.5,3.2,2.5),tm);trailer.position.set(-1.8,2.28,0);trailer.castShadow=true;g.add(trailer);
+    // Trailer ribbing
+    for(let rx=-7.8;rx<5.8;rx+=1.8){const r=new THREE.Mesh(new THREE.BoxGeometry(.18,3.2,.08),std(0x909aaa));r.position.set(rx-1.8,2.28,1.26);g.add(r);}
+    for(const wx of[-6,-3,0,4.2,5.2])for(const wz of[-1.32,1.32]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.38,12),wm);w.rotation.x=Math.PI/2;w.position.set(wx,.58,wz);w.castShadow=true;g.add(w);
+    }
+    const hlm=std(0xffffee,0,.05);hlm.emissive=new THREE.Color(0xffffaa);hlm.emissiveIntensity=.8;
+    for(const hz of[-.9,.9]){const hl=new THREE.Mesh(new THREE.BoxGeometry(.14,.35,.3),hlm);hl.position.set(7.35,1.88,hz);g.add(hl);}
+  }
+  else if(type===3){ // Mining Haul Truck
+    const hm=std(0xc49500),fm=std(0x1a1a1a);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(10,4,5),hm);body.position.set(0,2.2,0);body.castShadow=true;g.add(body);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(3.5,2.5,4.5),fm);cab.position.set(4.5,4.7,0);cab.castShadow=true;g.add(cab);
+    const bed=new THREE.Mesh(new THREE.BoxGeometry(8,3,4.5),hm);bed.position.set(-1.5,5.7,0);bed.castShadow=true;g.add(bed);
+    for(const wx of[-3.5,3.5])for(const wz of[-2.75,2.75]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.7,14),wm);w.rotation.x=Math.PI/2;w.position.set(wx,1.2,wz);w.castShadow=true;g.add(w);
+    }
+  }
+  else{ // Emergency / Fire truck
+    const em=std(0xcc1100),wm2=std(0xdddddd);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(8,2.4,2.6),em);body.position.set(0,1.8,0);body.castShadow=true;g.add(body);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.4,2.6),em);cab.position.set(3.8,1.8,0);cab.castShadow=true;g.add(cab);
+    // Light bar
+    const lb=new THREE.Mesh(new THREE.BoxGeometry(1.5,.25,2.5),std(0x222222));lb.position.set(3.8,3.1,0);g.add(lb);
+    const r1=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.28,8),std(0xff0000,0,.3));r1.rotation.x=Math.PI/2;r1.position.set(4.2,3.25,0);g.add(r1);
+    const r2=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.28,8),std(0x0000ff,0,.3));r2.rotation.x=Math.PI/2;r2.position.set(3.4,3.25,0);g.add(r2);
+    r1.material.emissive=new THREE.Color(0xff2200);r1.material.emissiveIntensity=2;
+    r2.material.emissive=new THREE.Color(0x0044ff);r2.material.emissiveIntensity=2;
+    for(const wx of[-2.5,2.5])for(const wz of[-1.2,1.2]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.3,12),wm);w.rotation.x=Math.PI/2;w.position.set(wx,.48,wz);w.castShadow=true;g.add(w);
+    }
+  }
+
+  // Headlight point light
+  const hlx=[2.2,4.5,8,6,4.5][type]||4.5;
+  const hly=[1.2,2.2,1.9,4,2][type]||2;
+  const hl=new THREE.PointLight(0xffffcc,type===4?0:.9,22);hl.position.set(hlx,hly,0);g.add(hl);
+
+  // Siren lights for emergency vehicle
+  if(type===4){
+    const sl1=new THREE.PointLight(0xff2200,1.2,12);sl1.position.set(3.8,3.5,0);g.add(sl1);
+    const sl2=new THREE.PointLight(0x0044ff,1.2,12);sl2.position.set(3.8,3.5,0);g.add(sl2);
+    g.userData.siren={sl1,sl2,t:0};
+  }
+
+  g.position.set(-S.span/2-16,DECK_Y,zOff);
+  vehGrp.add(g);
+  return g;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SMOKE PARTICLES
+// ═══════════════════════════════════════════════════════════════
+const SMOKES=[];
+(function(){
+  const sg=new THREE.SphereGeometry(.14,5,5);
+  for(let i=0;i<150;i++){
+    const m=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0x334455,transparent:true,opacity:.3,depthWrite:false}));
+    m.visible=false;m.userData={active:false,life:0,ml:70,vy:.06,vx:0,vz:0};
+    smokeGrp.add(m);SMOKES.push(m);
+  }
+})();
+function emitSmoke(x,y,z){
+  const p=SMOKES.find(m=>!m.userData.active);if(!p)return;
+  p.position.set(x,y,z);p.scale.setScalar(.4);p.material.opacity=.26;p.visible=true;
+  p.userData={active:true,life:0,ml:50+Math.random()*35,vy:.065+Math.random()*.05,vx:(Math.random()-.5)*.03,vz:(Math.random()-.5)*.03};
+}
+function tickSmoke(){
+  SMOKES.forEach(p=>{
+    if(!p.userData.active)return;
+    p.userData.life++;
+    const t=p.userData.life/p.userData.ml;
+    if(t>=1){p.userData.active=false;p.visible=false;return;}
+    p.position.x+=p.userData.vx;p.position.y+=p.userData.vy;p.position.z+=p.userData.vz;
+    p.scale.setScalar(.4+t*1.1);p.material.opacity=.26*(1-t)*(1-t);
+    p.userData.vy*=.985;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════════════════════════
+function calcAnalytics(){
+  const m=MATS[S.mat],massTon=(totalVol*m.rho)/1000;
+  S.massKg=massTon*1000;S.cost=massTon*m.cost;
+  const P=S.load*1000,w=(S.massKg*9.81)/S.span;
+  const Mmax=(P*S.span)/4+(w*S.span*S.span)/8;
+  let Sm;
+  if(S.type==='beam')Sm=(8*Math.pow(S.span/22,2))/6;
+  else if(S.type==='truss'||S.type==='lattice')Sm=(8*Math.pow(S.span/9,2))/2;
+  else if(S.type==='arch')Sm=(8*Math.pow(S.span/4.5,2))/2;
+  else if(S.type==='susp')Sm=(8*Math.pow(S.span/3.5,2))/2;
+  else Sm=(8*Math.pow(S.span/12,2))/2;
+  S.maxStr=Math.max(1,(Mmax/Sm)/1e6);
+  if(S.type==='truss'||S.type==='lattice')S.maxStr*=1.32;
+  if(S.type==='cable'||S.type==='susp')S.maxStr*=.72;
+  const sf=m.y/S.maxStr,I=Sm*(S.span/10),E=m.e*1e9;
+  S.maxDef=((P*Math.pow(S.span,3))/(48*E*I))*1000;
+  // Natural frequency (simplified Euler-Bernoulli)
+  const EI=E*I,mu=S.massKg/S.span;
+  S.hz=mu>0?(Math.PI*Math.PI/(2*Math.PI*S.span*S.span))*Math.sqrt(EI/mu):0;
+  // Dynamic impact factor (AASHTO-style)
+  S.impact=1+50/(S.span+125);
+  const safe=sf>=S.sf;
+
+  // Update UI
+  const s=id=>document.getElementById(id);
+  const sv=(id,html)=>{const e=s(id);if(e)e.innerHTML=html;};
+  sv('rMass',massTon.toLocaleString(undefined,{maximumFractionDigits:1})+'<sup>T</sup>');
+  sv('rStr',S.maxStr.toFixed(1)+'<sup>MPa</sup>');
+  sv('rSF',sf.toFixed(2)+'<sup>×</sup>');
+  sv('rDef',S.maxDef.toFixed(1)+'<sup>mm</sup>');
+  sv('rHz',S.hz.toFixed(2)+'<sup>Hz</sup>');
+  sv('rCost','$'+Math.round(S.cost).toLocaleString());
+  sv('rImpact',S.impact.toFixed(3));
+  sv('rMassM',massTon.toLocaleString(undefined,{maximumFractionDigits:1})+'<sup>T</sup>');
+  sv('rStrM',S.maxStr.toFixed(1)+'<sup>MPa</sup>');
+  sv('rSFM',sf.toFixed(2)+'<sup>×</sup>');
+  sv('rDefM',S.maxDef.toFixed(1)+'<sup>mm</sup>');
+  sv('rCostM','$'+Math.round(S.cost).toLocaleString());
+
+  const pct=Math.min(100,(S.maxStr/m.y)*100);
+  const yb=s('rYBar');if(yb){yb.style.width=pct+'%';yb.style.background=pct>85?'#ff1133':pct>65?'#ffb400':pct>40?'#00e5ff':'#00ff8c';}
+  const ym=s('rYMid');if(ym)ym.textContent=S.maxStr.toFixed(1);
+  const yx=s('rYMax');if(yx)yx.textContent=m.y+' MPa';
+  const ys=s('rYSt');if(ys){ys.textContent=safe?'✓ PASS':'⚠ YIELD EXCEEDED';ys.style.color=safe?'var(--gr)':'var(--rd)';}
+
+  setPill(safe?'safe':'bad',safe?'DESIGN VALIDATED':'REDESIGN REQUIRED');
+
+  // Mobile strip
+  document.getElementById('mmStr').textContent=S.maxStr.toFixed(0)+' MPa';
+  document.getElementById('mmSf').textContent=sf.toFixed(2)+'×';
+  document.getElementById('mmDef').textContent=S.maxDef.toFixed(1)+' mm';
+  document.getElementById('mmCost').textContent='$'+Math.round(S.cost/1000)+'K';
+
+  // Seismic
+  if(S.seism>0)updateSeismicPanel();
+}
+
+function updateSeismicPanel(){
+  const pga=S.seism/100,m=MATS[S.mat];
+  const W=S.massKg*9.81/1000; // kN
+  const Sa=pga*2.5; // simplified spectral
+  const baseShear=Sa*W;
+  const seismStr=baseShear*S.span/(8*totalVol*m.e*1e9*.001);
+  const safe2=(S.maxStr+seismStr*100)<m.y;
+  document.getElementById('seisPanel').classList.add('show');
+  document.getElementById('sPGA').textContent=(pga*9.81).toFixed(2)+' m/s²';
+  document.getElementById('sShear').textContent=baseShear.toFixed(1)+' kN';
+  document.getElementById('sSa').textContent=Sa.toFixed(2)+'g';
+  const ss=document.getElementById('sStatus');if(ss){ss.textContent=safe2?'✓ SEISMIC OK':'⚠ CHECK DESIGN';ss.style.color=safe2?'var(--gr)':'var(--rd)';}
+}
+
+function applyView(){
+  bridgeGrp.children.forEach(m=>{
+    if(!m.isMesh||!m.userData)return;
+    m.material.dispose();m.material=mkMat(m.userData.stress||0);
+  });
+  document.querySelectorAll('.vm,.hmode').forEach((el,i)=>el.classList.toggle('on',el.textContent===S.view.toUpperCase()||
+    (S.view==='solid'&&el.textContent==='Physical')));
+  document.querySelectorAll('.vm').forEach(el=>{
+    const map={'solid':'Physical','wire':'Topology','fea':'FEA Heatmap','xray':'X-Ray'};
+    el.classList.toggle('on',el.textContent===map[S.view]);
+  });
+  document.querySelectorAll('.hmode').forEach(el=>{
+    const map={'solid':'SOLID','wire':'WIRE','fea':'FEA','xray':'XRAY'};
+    el.classList.toggle('on',el.textContent===map[S.view]);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STRESS HISTORY GRAPH
+// ═══════════════════════════════════════════════════════════════
+function drawGraph(){
+  ['sGraph','sGraphM'].forEach(id=>{
+    const c=document.getElementById(id);if(!c||!c.offsetWidth)return;
+    c.width=c.offsetWidth;c.height=52;
+    const ctx=c.getContext('2d'),W2=c.width,H2=c.height;
+    ctx.fillStyle='#020408';ctx.fillRect(0,0,W2,H2);
+    if(stressHist.length<2){ctx.fillStyle='rgba(0,100,150,.2)';ctx.fillRect(0,0,W2,H2);return;}
+    const mx=Math.max(...stressHist,S.maxStr,1)*1.08;
+    // Grid
+    ctx.strokeStyle='rgba(0,100,150,.25)';ctx.lineWidth=.5;
+    for(let y=.25;y<=1;y+=.25){ctx.beginPath();ctx.moveTo(0,H2*(1-y));ctx.lineTo(W2,H2*(1-y));ctx.stroke();}
+    // Yield limit line
+    const ylPct=MATS[S.mat].y/mx;
+    if(ylPct<=1){ctx.strokeStyle='rgba(255,34,85,.5)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(0,H2*(1-ylPct));ctx.lineTo(W2,H2*(1-ylPct));ctx.stroke();ctx.setLineDash([]);}
+    // Fill
+    const grad=ctx.createLinearGradient(0,0,0,H2);grad.addColorStop(0,'rgba(0,229,255,.22)');grad.addColorStop(1,'rgba(0,229,255,.02)');
+    ctx.fillStyle=grad;ctx.beginPath();
+    stressHist.forEach((v,i)=>{const x=(i/(stressHist.length-1))*W2,y=H2-(v/mx)*H2*.9;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.lineTo(W2,H2);ctx.lineTo(0,H2);ctx.closePath();ctx.fill();
+    // Line
+    const lgrad=ctx.createLinearGradient(0,0,W2,0);
+    lgrad.addColorStop(0,'#0044cc');lgrad.addColorStop(.5,'#00e5ff');lgrad.addColorStop(1,'#ff1133');
+    ctx.strokeStyle=lgrad;ctx.lineWidth=1.8;ctx.beginPath();
+    stressHist.forEach((v,i)=>{const x=(i/(stressHist.length-1))*W2,y=H2-(v/mx)*H2*.9;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();
+    // Max label
+    const pk=Math.max(...stressHist);
+    document.getElementById('sgMax')&&(document.getElementById('sgMax').textContent=pk.toFixed(1)+' MPa');
+    document.getElementById('sgMaxM')&&(document.getElementById('sgMaxM').textContent=pk.toFixed(1)+' MPa');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONVOY SYSTEM
+// ═══════════════════════════════════════════════════════════════
+function doConvoy(){
+  if(!S.hasModel||S.convoyOn)return;
+  S.convoyOn=true;stressHist=[];fatigue=0;
+  cGrp(vehGrp);vehicles=[];
+  document.getElementById('btnDyn').disabled=true;
+  document.getElementById('tel').style.display='block';
+  document.getElementById('health').style.display='block';
+  setPill('live','DYNAMIC ANALYSIS ACTIVE');
+  setView('fea',null);
+  const vLen=[6,12,18,14,8][S.vtype]||12,sp=vLen+4;
+  for(let i=0;i<S.convoy;i++){const v=makeVehicle(S.vtype,i%2);v.position.x=-S.span/2-12-(i*sp);vehicles.push(v);}
+  // Snap camera
+  const sv=new THREE.Vector3(0,DECK_Y+4,0);camTgt.copy(sv);camCur.copy(sv);
+  rotY=Math.PI/2;rotX=.18;dist=S.span*1.4;S.camMode=4;updCams();
+}
+
+function tickConvoy(dt){
+  if(!S.convoyOn||!vehicles.length)return;
+  const spd=(S.speed/3.6)*dt*1.5,m=MATS[S.mat];
+  const amp=Math.max(.8,Math.min(7,S.maxDef/3.5));
+  let done=true;
+  const vLen=[6,12,18,14,8][S.vtype]||12;
+
+  vehicles.forEach((v,vi)=>{
+    v.position.x+=spd;
+    if(v.position.x<S.span/2+vLen+8)done=false;
+    const vx=v.position.x,onB=vx>-S.span/2&&vx<S.span/2;
+    // Wheel spin
+    v.children.forEach(c=>{if(c.isMesh&&c.geometry?.type==='CylinderGeometry'){const r=c.geometry.parameters?.radiusTop||0;if(r>.05&&r<1.5)c.rotation.z+=spd/(Math.max(.05,r)*1.7);}});
+    v.position.y=DECK_Y+(onB?Math.sin(vx*6)*.012:0);
+    // Siren flash
+    if(v.userData.siren){
+      v.userData.siren.t+=dt*8;
+      v.userData.siren.sl1.intensity=Math.sin(v.userData.siren.t)>.0?1.5:0;
+      v.userData.siren.sl2.intensity=Math.sin(v.userData.siren.t)>0?0:1.5;
+    }
+    // Bridge deflection + FEA
+    if(onB){
+      bridgeGrp.children.forEach(mc=>{
+        if(!mc.isMesh||mc.userData?.origY===undefined||!mc.userData?.isDeck)return;
+        const dd=Math.abs((mc.userData.x||0)-vx);
+        const df=Math.exp(-dd*dd/(S.span*.24));
+        mc.position.y=mc.userData.origY-(document.getElementById('sw-def').classList.contains('on')?amp*df:0);
+        if(S.view==='fea'){
+          const ds=mc.userData.stress+df*m.y*.6;
+          const fc=feaCol(ds);
+          mc.material.color.copy(fc);mc.material.emissive.copy(fc).multiplyScalar(.22);
+          if(document.getElementById('sw-glow').classList.contains('on')&&ds>m.y*.5)mc.material.emissiveIntensity=.5;
+        }
+      });
+      // Load point light pulsing
+      loadPtLight.position.set(vx,DECK_Y+2,0);loadPtLight.intensity=1.5*Math.exp(-(vx*vx)/(S.span*.2));
+    }else{loadPtLight.intensity=0;}
+    // Smoke
+    if(document.getElementById('sw-smoke').classList.contains('on')&&Math.random()<.3){
+      const wp=new THREE.Vector3(-1,2.5,1.3).applyMatrix4(v.matrixWorld);
+      emitSmoke(wp.x,wp.y,wp.z);
+    }
+  });
+
+  const lv=vehicles[0],vx=lv.position.x,onB=vx>-S.span/2&&vx<S.span/2;
+  const pf=onB?(vx+S.span/2)/S.span:vx>0?1:0;
+  const ls=onB?S.maxStr*(1+Math.sin(pf*Math.PI)*1.2*S.impact):S.maxStr*.18;
+  const ld=onB?S.maxDef*Math.sin(pf*Math.PI)*1.4:0;
+  const lsm=m.y/Math.max(.01,ls);
+  fatigue++;
+
+  const sc=ls>m.y*.85?'tv-hot':ls>m.y*.6?'tv-warn':'tv-ok';
+  const gi=id=>document.getElementById(id);
+  gi('tPos').textContent=(pf*100).toFixed(0)+'% span';
+  gi('tSpd').textContent=S.speed+' km/h';
+  gi('tStr').innerHTML=`<span class="${sc}">${ls.toFixed(1)} MPa</span>`;
+  gi('tDef').innerHTML=`<span class="${sc}">${ld.toFixed(1)} mm</span>`;
+  gi('tSafe').innerHTML=`<span class="${lsm<1.2?'tv-hot':lsm<2?'tv-warn':'tv-ok'}">${lsm.toFixed(2)}×</span>`;
+  gi('tLoad').textContent=(VWEIGHTS[S.vtype]*S.convoy).toLocaleString()+' kN';
+
+  // Health monitor
+  const util=Math.min(100,(ls/m.y*100)).toFixed(1);
+  const crit=ls>m.y*.85,warn=ls>m.y*.62;
+  gi('hkStat').textContent=crit?'CRITICAL':warn?'WARNING':'NOMINAL';gi('hkStat').style.color=crit?'var(--rd)':warn?'var(--am)':'var(--gr)';
+  gi('hkUtil').textContent=util+'%';gi('hkFat').textContent=fatigue+' cycles';
+  gi('hkRes').textContent=((1-ls/m.y)*100).toFixed(1)+'%';
+  gi('hkAlert').textContent=crit?'⚠ OVERSTRESS':warn?'MONITOR':'CLEAR';gi('hkAlert').style.color=crit?'var(--rd)':warn?'var(--am)':'var(--gr)';
+
+  stressHist.push(ls);if(stressHist.length>140)stressHist.shift();
+  drawGraph();
+
+  // Camera track
+  if(S.camMode===4){
+    camTgt.x+=(lv.position.x-camTgt.x)*.09;camTgt.y=DECK_Y+3;camTgt.z=0;
+    const td=onB?S.span*.88:S.span*1.4;dist+=(td-dist)*.04;
+  }
+  if(done)finishConvoy();
+}
+
+function finishConvoy(){
+  S.convoyOn=false;cGrp(vehGrp);vehicles=[];loadPtLight.intensity=0;
+  document.getElementById('btnDyn').disabled=false;
+  document.getElementById('tel').style.display='none';
+  document.getElementById('health').style.display='none';
+  S.camMode=0;updCams();rotX=.28;rotY=.7;
+  const c=new THREE.Vector3(0,DECK_Y,0);camTgt.copy(c);camCur.copy(c);dist=S.span*1.4;
+  bridgeGrp.children.forEach(mc=>{if(mc.isMesh&&mc.userData?.origY!==undefined)mc.position.y=mc.userData.origY;});
+  calcAnalytics();applyView();drawGraph();setPill('safe','ANALYSIS COMPLETE');
+  showBan('CONVOY ANALYSIS COMPLETE — Check stress history →',2500);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SEISMIC ANALYSIS
+// ═══════════════════════════════════════════════════════════════
+function doSeismic(){
+  if(!S.hasModel||S.seismOn)return;
+  S.seismOn=true;
+  setPill('bad','SEISMIC ANALYSIS ACTIVE');
+  showBan('🌊 SIMULATING SEISMIC EVENT — '+S.seism/10+'g PGA');
+  const ov=document.getElementById('seismicOverlay');
+  ov.classList.add('active');
+  let t=0,dur=4;
+  const pga=S.seism/100*9.81;
+  const iv=setInterval(()=>{
+    t+=.05;
+    const shake=pga*(Math.sin(t*18)*Math.exp(-t/dur*.8)+Math.sin(t*12.4)*.4)*0.8;
+    bridgeGrp.position.x=shake*0.15;bridgeGrp.position.y=shake*0.08;bridgeGrp.rotation.z=shake*0.002;
+    ov.style.borderWidth=Math.abs(shake)*2+'px';
+    if(t>=dur){
+      clearInterval(iv);S.seismOn=false;
+      bridgeGrp.position.set(0,0,0);bridgeGrp.rotation.set(0,0,0);
+      ov.classList.remove('active');ov.style.borderWidth='0';
+      updateSeismicPanel();setPill('safe','SEISMIC COMPLETE');
+      showBan('SEISMIC ANALYSIS DONE — See panel →',2500);
+    }
+  },50);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CINEMATICS
+// ═══════════════════════════════════════════════════════════════
+let cinT2=0;
+function startCin(){cinActive=true;cinT2=0;showBan('🎬 CINEMATIC INSPECTION MODE — Press C to exit');}
+function stopCin(){cinActive=false;document.getElementById('cinBan').style.display='none';}
+function tickCin(dt){
+  if(!cinActive||!S.hasModel)return;
+  cinT2+=dt;const t=cinT2/10;
+  if(t>=1){stopCin();return;}
+  const p=t*Math.PI*2.4;
+  rotY=p;rotX=.12+Math.sin(t*Math.PI)*.32;
+  dist=S.span*.75+Math.sin(t*Math.PI*3)*S.span*.28;
+  camTgt.set(Math.sin(t*Math.PI)*S.span*.12,Math.sin(t*Math.PI*2)*2.5,0);
+}
+
+// Night mode
+function toggleNight(){
+  isNight=!isNight;
+  scene.fog.color.setHex(isNight?0x010204:0x020408);
+  scene.background.setHex(isNight?0x010204:0x020408);
+  sun.intensity=isNight?.3:3.2;sky.intensity=isNight?.15:.8;
+  renderer.toneMappingExposure=isNight?.65:1.0;
+  showBan(isNight?'🌙 NIGHT MODE — Bridge lights active':'☀ DAY MODE');
+}
+function toggleWind(){
+  windOn=document.getElementById('sw-wind').classList.contains('on');
+  if(S.hasModel)buildWindArrows();windGrp.visible=windOn;
+  showBan(windOn?'💨 WIND LOAD VECTORS ENABLED':'WIND LOAD OFF');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GENERATION PIPELINE
+// ═══════════════════════════════════════════════════════════════
+const PLOGS=[
+  'Initialising FEM solver...','Parsing boundary conditions...','Building procedural terrain...',
+  'Generating topography mesh...','Synthesising structural geometry...','Solving stress matrix...',
+  'Computing FEA heatmap...','Applying Von Mises criteria...','Rendering bridge members...',
+  'Calculating resonance frequency...','Building BIM model...','Finalising digital twin...'
+];
+function doGen(){
+  if(S.running)return;S.running=true;S.hasModel=false;stressHist=[];fatigue=0;
+  document.getElementById('btnGen').disabled=true;
+  document.getElementById('hGen').disabled=true;
+  ['btnDyn','btnSeism','mDyn','mSeism'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+  document.getElementById('idle').style.opacity='0';
+  document.getElementById('pgbox').style.display='block';
+  document.getElementById('tel').style.display='none';
+  document.getElementById('health').style.display='none';
+  document.getElementById('seisPanel').classList.remove('show');
+  cGrp(vehGrp);S.convoyOn=false;
+  setPill('warn','SYNTHESIZING...');
+  let p=0,li=0;
+  const iv=setInterval(()=>{
+    p+=2.5;
+    document.getElementById('pgFill').style.width=p+'%';
+    document.getElementById('pgPct').textContent=Math.round(p)+'%';
+    if(p%11<2.5&&li<PLOGS.length)document.getElementById('pgSub').textContent='> '+PLOGS[li++];
+    if(p>=100){
+      clearInterval(iv);document.getElementById('pgbox').style.display='none';
+      buildTerrain();buildBridge();calcAnalytics();applyView();
+      S.hasModel=true;S.running=false;
+      document.getElementById('btnGen').disabled=false;
+      document.getElementById('hGen').disabled=false;
+      ['btnDyn','btnSeism','mDyn','mSeism'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='block';});
+      autoFrm();
+      showBan('DIGITAL TWIN READY — C: Cinematic · N: Night · W: Wind · 🚛: Convoy',3500);
+      document.getElementById('fBridge').textContent=S.type.toUpperCase()+' BRIDGE';
+      document.getElementById('vtl').textContent='BRIDGE SIMULATOR // '+MATS[S.mat].name.toUpperCase();
+    }
+  },28);
+}
+
+function doReset(){
+  if(S.convoyOn){S.convoyOn=false;cGrp(vehGrp);}
+  if(S.seismOn){S.seismOn=false;}
+  cinActive=false;windOn=false;isNight=false;
+  document.getElementById('sw-wind').classList.remove('on');
+  cGrp(bridgeGrp);cGrp(envGrp);cGrp(vehGrp);cGrp(flowGrp);cGrp(windGrp);
+  S.hasModel=false;stressHist=[];
+  document.getElementById('idle').style.opacity='1';
+  ['btnDyn','btnSeism','mDyn','mSeism'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+  document.getElementById('tel').style.display='none';document.getElementById('health').style.display='none';
+  document.getElementById('seisPanel').classList.remove('show');document.getElementById('cinBan').style.display='none';
+  document.getElementById('ovNodes').textContent='0';document.getElementById('fEls').textContent='0';
+  sun.intensity=3.2;sky.intensity=.8;renderer.toneMappingExposure=1.0;
+  scene.fog.color.setHex(0x020408);scene.background.setHex(0x020408);
+  setPill('safe','AWAITING INPUT');loadPtLight.intensity=0;
+  const ids=['rMass','rStr','rSF','rDef','rHz','rCost','rImpact','rMassM','rStrM','rSFM','rDefM','rCostM'];
+  ids.forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='—';});
+  const yb=document.getElementById('rYBar');if(yb)yb.style.width='0%';
+  camTgt.set(0,0,0);camCur.set(0,0,0);dist=200;rotX=.28;rotY=.7;S.camMode=0;updCams();
+  buildTerrain();drawGraph();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER LOOP
+// ═══════════════════════════════════════════════════════════════
+let lastT=0,fN=0,fT=0;
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min((now-lastT)/1000,.05);lastT=now;
+  fN++;if(now-fT>1000){document.getElementById('fFps').textContent=fN;fN=0;fT=now;}
+
+  if(S.convoyOn)tickConvoy(dt);
+  tickSmoke();
+  tickCin(dt);
+
+  // Auto-rotate
+  if(document.getElementById('sw-rot').classList.contains('on')&&mBtn<0&&!tPan&&!S.convoyOn)rotY+=.002;
+
+  // Wind sway
+  if(windOn)windGrp.rotation.z=Math.sin(now*.0015)*.1;
+
+  // Water shimmer
+  envGrp.children.forEach(c=>{if(c.isMesh&&c.material?.opacity>.8&&c.position.y<-22){c.material.opacity=.84+Math.sin(now*.0008)*.04;}});
+
+  // Camera
+  camCur.lerp(camTgt,.085);
+  camera.position.set(
+    camCur.x+Math.sin(rotY)*Math.cos(rotX)*dist,
+    camCur.y+Math.sin(rotX)*dist,
+    camCur.z+Math.cos(rotY)*Math.cos(rotX)*dist
+  );
+  camera.lookAt(camCur);
+
+  // Compass
+  const cmpN=document.getElementById('cmpN');
+  if(cmpN){const a=Math.round((-rotY*180/Math.PI)%360+360)%360;const dirs=['N','NE','E','SE','S','SW','W','NW'];cmpN.textContent=dirs[Math.round(a/45)%8];}
+
+  // Footer cam coords
+  if(Math.random()<.05){const p=camera.position;document.getElementById('fCam').textContent=`X:${p.x.toFixed(1)} Y:${p.y.toFixed(1)} Z:${p.z.toFixed(1)}`;}
+
+  renderer.render(scene,camera);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════════
+function sp(){
+  S.span=parseInt(document.getElementById('sSpan').value);
+  S.load=parseInt(document.getElementById('sLoad').value);
+  S.sf=parseFloat(document.getElementById('sSafe').value);
+  S.width=parseInt(document.getElementById('sWidth').value);
+  S.vtype=parseInt(document.getElementById('sVType').value);
+  S.convoy=parseInt(document.getElementById('sConvoy').value);
+  S.speed=parseInt(document.getElementById('sSpeed').value);
+  S.seism=parseInt(document.getElementById('sSeism').value);
+  document.getElementById('vSpan').textContent=S.span+' m';
+  document.getElementById('vLoad').textContent=S.load+' kN';
+  document.getElementById('vSafe').textContent=S.sf.toFixed(2)+'×';
+  document.getElementById('vWidth').textContent=S.width+' m';
+  document.getElementById('vVType').textContent=VTYPES[S.vtype];
+  document.getElementById('vConvoy').textContent=S.convoy;
+  document.getElementById('vSpeed').textContent=S.speed+' km/h';
+  document.getElementById('vSeism').textContent=(S.seism/10).toFixed(1)+'g';
+  document.getElementById('ovSpan').textContent=S.span+'m';
+}
+function setType(el){
+  document.querySelectorAll('.tc').forEach(c=>c.classList.remove('on'));el.classList.add('on');S.type=el.dataset.t;
+}
+function setMat(el,key){
+  document.querySelectorAll('.mb').forEach(c=>c.classList.remove('on'));el.classList.add('on');S.mat=key;
+  const m=MATS[key];document.getElementById('matInfo').textContent=`Yield: ${m.y} MPa · E: ${m.e} GPa · $${m.cost}/ton`;
+  if(S.hasModel){calcAnalytics();applyView();}
+}
+function setView(mode,el){
+  S.view=mode;
+  document.querySelectorAll('.vm').forEach(v=>{const map={'solid':'Physical','wire':'Topology','fea':'FEA Heatmap','xray':'X-Ray'};v.classList.toggle('on',v.textContent===map[mode]);});
+  document.querySelectorAll('.hmode').forEach(v=>{const map={'solid':'SOLID','wire':'WIRE','fea':'FEA','xray':'XRAY'};v.classList.toggle('on',v.textContent===map[mode]);});
+  if(S.hasModel)applyView();
+}
+function setPill(cls,txt){const p=document.getElementById('pill');p.className='pill '+cls;document.getElementById('ptxt').textContent=txt;}
+function showBan(txt,ms=0){const b=document.getElementById('cinBan');if(!b)return;b.textContent=txt;b.style.display='block';if(ms>0)setTimeout(()=>{if(b.textContent===txt)b.style.display='none';},ms);}
+function doExport(t){
+  if(!S.hasModel){showBan('⚠ Generate a model first',2000);return;}
+  const m=MATS[S.mat],wt=(totalVol*m.rho/1000).toFixed(1),sf=(m.y/Math.max(.01,S.maxStr)).toFixed(2);
+  alert(`✅ BridgeForge GODMODE — ${t} Export\n\n▸ Bridge Type: ${S.type.toUpperCase()}\n▸ Material: ${m.name}\n▸ Span: ${S.span}m  Width: ${S.width}m\n▸ Design Load: ${S.load} kN\n▸ Computed Mass: ${wt} T\n▸ Peak Stress: ${S.maxStr.toFixed(1)} MPa\n▸ Safety Factor: ${sf}×\n▸ Max Deflection: ${S.maxDef.toFixed(1)} mm\n▸ Natural Frequency: ${S.hz.toFixed(3)} Hz\n▸ Impact Factor: ${S.impact.toFixed(3)}\n▸ BOM Cost: $${Math.round(S.cost).toLocaleString()}\n▸ Seismic PGA: ${(S.seism/100*9.81).toFixed(2)} m/s²\n\n[Production build would download ${t} file to your system]`);
+}
+// Mobile drawers
+function toggleDr(id,tabId){
+  const dr=document.getElementById(id);const open=dr.classList.contains('open');
+  closeAll();if(!open){dr.classList.add('open');document.getElementById('mscrim').classList.add('show');if(tabId)document.getElementById(tabId).classList.add('on');}
+}
+function closeAll(){
+  ['mdrL','mdrR'].forEach(id=>document.getElementById(id)?.classList.remove('open'));
+  document.getElementById('mscrim').classList.remove('show');
+  document.querySelectorAll('.mt').forEach(t=>t.classList.remove('on'));
+}
+document.querySelectorAll('.mdr').forEach(dr=>{
+  let sy=0;
+  dr.addEventListener('touchstart',e=>{sy=e.touches[0].clientY;},{passive:true});
+  dr.addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-sy>65)closeAll();},{passive:true});
+});
+
+// Boot
+window.addEventListener('load',()=>{
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    resize();sp();buildTerrain();drawGraph();
+    animate(0);
+    setInterval(()=>{
+      const mg=document.getElementById('mGen');if(mg)mg.disabled=S.running;
+      const md=document.getElementById('mDyn');if(md)md.style.display=S.hasModel?'block':'none';
+      const ms=document.getElementById('mSeism');if(ms)ms.style.display=S.hasModel&&S.seism>0?'block':'none';
+    },400);
+  }));
+});
+</script>
+</body>
+</html>

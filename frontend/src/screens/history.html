@@ -1,0 +1,406 @@
+<style>
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .technical-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .technical-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .technical-scroll::-webkit-scrollbar-thumb {
+            background: rgba(192, 193, 255, 0.2);
+            border-radius: 10px;
+        }
+        .pulse-critical {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    
+</style>
+
+<!-- SideNavBar (Slim Technical) -->
+<nav class="h-screen w-20 fixed left-0 top-0 bg-surface-container/80 dark:bg-surface-container/80 backdrop-blur-xl border-r border-white/10 shadow-sm flex flex-col items-center py-8 gap-y-6 z-50">
+<div class="mb-4">
+<span class="font-headline-md text-headline-md text-primary font-bold tracking-tighter">B</span>
+</div>
+<div class="flex flex-col gap-y-4 items-center">
+<button class="p-3 text-on-surface-variant hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200 rounded-xl" title="Dashboard">
+<span class="material-symbols-outlined">dashboard</span>
+</button>
+<button class="p-3 text-on-surface-variant hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200 rounded-xl" title="New Design">
+<span class="material-symbols-outlined">add_box</span>
+</button>
+<button class="p-3 text-primary bg-secondary-container/20 rounded-xl transition-colors scale-95 active:scale-90 duration-200" title="History">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">history</span>
+</button>
+<button class="p-3 text-on-surface-variant hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200 rounded-xl" title="System Health">
+<span class="material-symbols-outlined">health_and_safety</span>
+</button>
+</div>
+<div class="mt-auto">
+<img alt="Engineer Profile" class="w-10 h-10 rounded-full border border-primary/20 p-0.5" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHNGy1xM6ux35i_ZaSDfBs0h1s7eTVX87sFY3KoSooaffzfL7AZaGoEyZdkUVGuhtsHHkDDxXUWuJE6H_bdpO0aYJsAgACseavhy6tAsmZgF_qT5exfWjG6TZCkY_Iq3cGKOsg8zzyvhKPGRB8CIJfGX7R9wRRopSnZqJEG3-fFPV0dcsXJUinrhdsWg6aDZGHlzBVzPHKfN-LyoDp4ijpaL5PRrxF0-brZB2zOYczPyb9XhXaZUnMtra8vuZnr5Gnk7ddRkllmyE"/>
+</div>
+</nav>
+<!-- Main Canvas -->
+<main class="flex-1 ml-20 flex flex-col relative h-full">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 w-[calc(100%-80px)] h-16 bg-surface/50 dark:bg-surface/50 backdrop-blur-md border-b border-white/5 flex justify-between items-center px-10 z-40">
+<div class="flex items-center gap-x-4">
+<h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">BridgeAI Dashboard</h1>
+<span class="h-4 w-px bg-white/10"></span>
+<span class="font-label-caps text-label-caps text-on-surface-variant opacity-70">HISTORY &amp; LOGS</span>
+</div>
+<div class="flex items-center gap-x-6">
+<div class="flex items-center gap-x-2 px-3 py-1.5 bg-green-500/10 rounded-full border border-green-500/20">
+<span class="w-2 h-2 rounded-full bg-green-500"></span>
+<span class="font-label-caps text-[10px] text-green-500 font-bold uppercase tracking-widest">Backend Connected</span>
+</div>
+<div class="flex items-center gap-x-4">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">sensors</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">account_circle</span>
+</div>
+</div>
+</header>
+<!-- Content Area -->
+<div class="mt-16 p-lg flex flex-col gap-y-6 overflow-hidden h-[calc(100vh-64px)]">
+<!-- Filters & Search Bar -->
+<div class="flex items-center justify-between gap-x-gutter">
+<div class="flex items-center gap-x-4 flex-1 max-w-xl">
+<div class="relative w-full group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50 group-focus-within:text-primary transition-colors">search</span>
+<input class="w-full bg-surface-container-lowest border border-white/5 focus:border-primary/50 focus:ring-1 focus:ring-primary/20 rounded-lg pl-12 pr-4 py-3 text-body-md text-on-surface placeholder:text-on-surface-variant/40 outline-none transition-all" placeholder="Search Design ID, Project Name, or Engineer..." type="text"/>
+</div>
+<button class="flex items-center gap-x-2 px-4 py-3 bg-surface-container border border-white/5 rounded-lg hover:border-white/20 transition-all text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span class="font-label-caps text-label-caps">Filters</span>
+</button>
+</div>
+<div class="flex items-center gap-x-4 hidden opacity-0 translate-y-2 transition-all duration-300" id="selection-bar">
+<span class="text-on-surface-variant text-body-md"><span id="selected-count">0</span> Designs Selected</span>
+<button class="flex items-center gap-x-2 px-6 py-2.5 bg-gradient-to-r from-secondary-container to-primary-container text-white rounded-lg font-label-caps tracking-wider shadow-lg shadow-primary/10 hover:brightness-110 active:scale-95 transition-all" onclick="toggleCompareOverlay()">
+<span class="material-symbols-outlined">compare_arrows</span>
+                        Compare Selects
+                    </button>
+</div>
+</div>
+<!-- Tabular View Container -->
+<div class="flex-1 glass-panel rounded-xl overflow-hidden flex flex-col border border-white/5">
+<!-- Grid Header -->
+<div class="grid grid-cols-[48px_120px_1fr_120px_140px_160px_120px] items-center px-6 py-4 border-b border-white/10 bg-surface-container-high/50">
+<div class="flex items-center justify-center">
+<input class="rounded border-white/20 bg-transparent text-primary focus:ring-primary/20 transition-all cursor-pointer" id="master-checkbox" type="checkbox"/>
+</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant">Design ID</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant">Bridge Type &amp; Specs</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant">Span (m)</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant">Material</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant">Safety Status</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant text-right">Actions</div>
+</div>
+<!-- Grid Rows -->
+<div class="flex-1 overflow-y-auto technical-scroll divide-y divide-white/[0.03]">
+<!-- Row 1 -->
+<div class="grid grid-cols-[48px_120px_1fr_120px_140px_160px_120px] items-center px-6 py-5 hover:bg-white/[0.02] transition-colors group">
+<div class="flex items-center justify-center">
+<input class="row-checkbox rounded border-white/20 bg-transparent text-primary focus:ring-primary/20 transition-all cursor-pointer" type="checkbox"/>
+</div>
+<div class="font-data-mono text-primary text-sm">#BA-9412</div>
+<div class="flex flex-col">
+<span class="text-on-surface font-bold">Golden Gate Expansion</span>
+<span class="text-xs text-on-surface-variant opacity-60">Suspension • High-Wind Optimization</span>
+</div>
+<div class="font-data-mono text-on-surface-variant">1,280.00</div>
+<div>
+<span class="px-2 py-1 rounded bg-surface-container text-on-surface text-[10px] font-label-caps border border-white/5">Structural Steel</span>
+</div>
+<div class="flex items-center gap-x-2">
+<span class="w-2 h-2 rounded-full bg-green-400"></span>
+<span class="font-label-caps text-green-400 text-[10px]">Optimal (0.94)</span>
+</div>
+<div class="flex justify-end gap-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">download</span></button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-[48px_120px_1fr_120px_140px_160px_120px] items-center px-6 py-5 hover:bg-white/[0.02] transition-colors group bg-white/[0.01]">
+<div class="flex items-center justify-center">
+<input class="row-checkbox rounded border-white/20 bg-transparent text-primary focus:ring-primary/20 transition-all cursor-pointer" type="checkbox"/>
+</div>
+<div class="font-data-mono text-primary text-sm">#BA-8854</div>
+<div class="flex flex-col">
+<span class="text-on-surface font-bold">River Thames Bypass</span>
+<span class="text-xs text-on-surface-variant opacity-60">Cable-Stayed • Low-Resonance Deck</span>
+</div>
+<div class="font-data-mono text-on-surface-variant">420.50</div>
+<div>
+<span class="px-2 py-1 rounded bg-surface-container text-on-surface text-[10px] font-label-caps border border-white/5">Carbon Composite</span>
+</div>
+<div class="flex items-center gap-x-2">
+<span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+<span class="font-label-caps text-yellow-400 text-[10px]">Caution (0.82)</span>
+</div>
+<div class="flex justify-end gap-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">download</span></button>
+</div>
+</div>
+<!-- Row 3 (Critical) -->
+<div class="grid grid-cols-[48px_120px_1fr_120px_140px_160px_120px] items-center px-6 py-5 hover:bg-white/[0.02] transition-colors group">
+<div class="flex items-center justify-center">
+<input class="row-checkbox rounded border-white/20 bg-transparent text-primary focus:ring-primary/20 transition-all cursor-pointer" type="checkbox"/>
+</div>
+<div class="font-data-mono text-primary text-sm">#BA-7721</div>
+<div class="flex flex-col">
+<span class="text-on-surface font-bold">Alpine Arch Pass</span>
+<span class="text-xs text-on-surface-variant opacity-60">Arch • Seismic-Hardened Piers</span>
+</div>
+<div class="font-data-mono text-on-surface-variant">185.00</div>
+<div>
+<span class="px-2 py-1 rounded bg-surface-container text-on-surface text-[10px] font-label-caps border border-white/5">HPC Concrete</span>
+</div>
+<div class="flex items-center gap-x-2">
+<span class="w-2 h-2 rounded-full bg-rose-500 pulse-critical"></span>
+<span class="font-label-caps text-rose-500 text-[10px]">Critical (0.45)</span>
+</div>
+<div class="flex justify-end gap-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">download</span></button>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="grid grid-cols-[48px_120px_1fr_120px_140px_160px_120px] items-center px-6 py-5 hover:bg-white/[0.02] transition-colors group bg-white/[0.01]">
+<div class="flex items-center justify-center">
+<input class="row-checkbox rounded border-white/20 bg-transparent text-primary focus:ring-primary/20 transition-all cursor-pointer" type="checkbox"/>
+</div>
+<div class="font-data-mono text-primary text-sm">#BA-7601</div>
+<div class="flex flex-col">
+<span class="text-on-surface font-bold">Coastal Connector B</span>
+<span class="text-xs text-on-surface-variant opacity-60">Beam • Salt-Resistant Core</span>
+</div>
+<div class="font-data-mono text-on-surface-variant">95.00</div>
+<div>
+<span class="px-2 py-1 rounded bg-surface-container text-on-surface text-[10px] font-label-caps border border-white/5">Weathering Steel</span>
+</div>
+<div class="flex items-center gap-x-2">
+<span class="w-2 h-2 rounded-full bg-green-400"></span>
+<span class="font-label-caps text-green-400 text-[10px]">Optimal (0.91)</span>
+</div>
+<div class="flex justify-end gap-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors"><span class="material-symbols-outlined text-[18px]">download</span></button>
+</div>
+</div>
+</div>
+<!-- Pagination Footer -->
+<div class="px-6 py-4 border-t border-white/10 flex items-center justify-between bg-surface-container-high/30">
+<span class="text-xs text-on-surface-variant opacity-60">Showing 4 of 128 results</span>
+<div class="flex items-center gap-x-2">
+<button class="p-1 text-on-surface-variant hover:text-white disabled:opacity-30" disabled="">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<div class="flex items-center gap-x-1">
+<button class="w-8 h-8 rounded bg-primary text-on-primary font-data-mono text-xs">1</button>
+<button class="w-8 h-8 rounded hover:bg-white/5 text-on-surface-variant font-data-mono text-xs">2</button>
+<button class="w-8 h-8 rounded hover:bg-white/5 text-on-surface-variant font-data-mono text-xs">3</button>
+</div>
+<button class="p-1 text-on-surface-variant hover:text-white">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Comparison Overlay (Hidden by default) -->
+<div class="fixed inset-0 z-[60] bg-surface-lowest/90 backdrop-blur-md translate-y-full transition-transform duration-500 ease-in-out" id="compare-overlay">
+<div class="h-full flex flex-col max-w-[1400px] mx-auto p-lg">
+<div class="flex justify-between items-center mb-10">
+<div class="flex items-center gap-x-4">
+<button class="p-2 hover:bg-white/5 rounded-full text-on-surface-variant" onclick="toggleCompareOverlay()">
+<span class="material-symbols-outlined">close</span>
+</button>
+<h2 class="font-headline-lg text-headline-lg text-white">Design Comparison Analysis</h2>
+</div>
+<div class="flex gap-x-4">
+<button class="px-6 py-2 border border-white/10 rounded-lg font-label-caps text-on-surface-variant hover:bg-white/5 transition-all">Export Report</button>
+<button class="px-6 py-2 bg-primary text-on-primary rounded-lg font-label-caps shadow-lg shadow-primary/20">Finalize Selection</button>
+</div>
+</div>
+<!-- Comparison Grid -->
+<div class="flex-1 grid grid-cols-2 gap-x-gutter">
+<!-- Comparison Card 1 -->
+<div class="glass-panel rounded-2xl flex flex-col p-8 border-primary/20 ring-1 ring-primary/10">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="font-label-caps text-primary mb-2 block">CANDIDATE A</span>
+<h3 class="font-headline-md text-headline-md text-white">Golden Gate Expansion</h3>
+<p class="font-data-mono text-on-surface-variant text-sm mt-1">#BA-9412</p>
+</div>
+<div class="px-3 py-1 bg-green-500/10 text-green-400 rounded-full font-label-caps text-[10px] border border-green-500/20">94% EFFICIENCY</div>
+</div>
+<div class="aspect-video rounded-xl bg-surface-container-lowest border border-white/5 mb-8 relative group overflow-hidden">
+<img class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" data-alt="A detailed digital structural model of a suspension bridge with vibrant indigo glowing stress lines indicating high structural integrity. The scene is presented in a premium dark mode dashboard aesthetic with glassmorphism overlays and technical annotations. The background is a deep charcoal grey with subtle blueprint grid lines visible in the negative space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBR-cGScc05b86grMlw2og9sXLiBiaSgwtHv6Lr74D2XSpdz5AXEACJgHE3DT_bxx4Mom443AnorJdF2VzcKZK9RU0kUNxtWD9aPxia1_Jy5Q5agVtQJcHiSuLRNKAwHNKicLVOUrW1ZFMQJu5epjt7ztntXtQYzCZqxuudlXTOUXEvSDav56gu88h1CZDTIiKnWPJ_mTl2z9GMm-_bJIJMC4ckUN8nQ0bhOCwQAIwkjOGT4X5bAZ6VfmPCWH_TnEagljdgyDq0csQ"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-lowest to-transparent opacity-60"></div>
+<div class="absolute bottom-4 left-4 flex gap-x-2">
+<span class="material-symbols-outlined text-primary text-[20px]">3d_rotation</span>
+<span class="text-xs font-label-caps text-white">3D Dynamic View</span>
+</div>
+</div>
+<div class="space-y-6 flex-1">
+<div class="grid grid-cols-2 gap-4">
+<div class="p-4 bg-white/[0.02] border border-white/5 rounded-lg">
+<span class="text-xs text-on-surface-variant font-label-caps block mb-1">Max Tension</span>
+<span class="font-data-mono text-lg text-white">840.45 MPa</span>
+</div>
+<div class="p-4 bg-white/[0.02] border border-white/5 rounded-lg">
+<span class="text-xs text-on-surface-variant font-label-caps block mb-1">Dead Load</span>
+<span class="font-data-mono text-lg text-white">12,400 kN</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="flex justify-between text-xs font-label-caps text-on-surface-variant">
+<span>Wind Resilience</span>
+<span class="text-white">98%</span>
+</div>
+<div class="h-1 bg-white/5 rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[98%]"></div>
+</div>
+</div>
+<div class="space-y-3">
+<div class="flex justify-between text-xs font-label-caps text-on-surface-variant">
+<span>Material Utilization</span>
+<span class="text-white">72%</span>
+</div>
+<div class="h-1 bg-white/5 rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[72%]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Comparison Card 2 -->
+<div class="glass-panel rounded-2xl flex flex-col p-8">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="font-label-caps text-on-surface-variant mb-2 block">CANDIDATE B</span>
+<h3 class="font-headline-md text-headline-md text-white">River Thames Bypass</h3>
+<p class="font-data-mono text-on-surface-variant text-sm mt-1">#BA-8854</p>
+</div>
+<div class="px-3 py-1 bg-yellow-500/10 text-yellow-400 rounded-full font-label-caps text-[10px] border border-yellow-500/20">82% EFFICIENCY</div>
+</div>
+<div class="aspect-video rounded-xl bg-surface-container-lowest border border-white/5 mb-8 relative group overflow-hidden">
+<img class="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" data-alt="A technical cross-section rendering of a cable-stayed bridge featuring intricate architectural cabling. The lighting is cold and atmospheric with soft violet highlights on the tension cables. The UI context is a high-end engineering software with sleek dark panels, precise data points, and a focus on scientific accuracy. The overall mood is sophisticated and meticulously detailed." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPL3ubY7Xvbnfj8YWcNlFkofI4E3fdVsF4wXPOEKQtxixC87L6t-6lHMlwl9FOoZKIKiBrig9_aQj4ZUBRZlWsHWf9O_zLdaNqztUX7Nk1sCr5oreYczw6aWllGHRcwY1T-5gYyY-ldzJyTQl1HIsgGsVgmCBnB_5aZHRJI9nLIsvo0SloHMvuHrHbKcUDwicl0xtBCNc6RkHuwjKvxEOgrguWHwaQzOJsvNnq4uv3vn0UFLClQB6MjjCMF4C7LnHPQsqG4WQiFm4"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-lowest to-transparent opacity-60"></div>
+<div class="absolute bottom-4 left-4 flex gap-x-2">
+<span class="material-symbols-outlined text-primary text-[20px]">3d_rotation</span>
+<span class="text-xs font-label-caps text-white">3D Dynamic View</span>
+</div>
+</div>
+<div class="space-y-6 flex-1">
+<div class="grid grid-cols-2 gap-4">
+<div class="p-4 bg-white/[0.02] border border-white/5 rounded-lg">
+<span class="text-xs text-on-surface-variant font-label-caps block mb-1">Max Tension</span>
+<span class="font-data-mono text-lg text-white">912.20 MPa</span>
+</div>
+<div class="p-4 bg-white/[0.02] border border-white/5 rounded-lg">
+<span class="text-xs text-on-surface-variant font-label-caps block mb-1">Dead Load</span>
+<span class="font-data-mono text-lg text-white">10,800 kN</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="flex justify-between text-xs font-label-caps text-on-surface-variant">
+<span>Wind Resilience</span>
+<span class="text-white">81%</span>
+</div>
+<div class="h-1 bg-white/5 rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[81%]"></div>
+</div>
+</div>
+<div class="space-y-3">
+<div class="flex justify-between text-xs font-label-caps text-on-surface-variant">
+<span>Material Utilization</span>
+<span class="text-white">89%</span>
+</div>
+<div class="h-1 bg-white/5 rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[89%]"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<script>
+        // Multi-select Logic
+        const masterCheckbox = document.getElementById('master-checkbox');
+        const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+        const selectionBar = document.getElementById('selection-bar');
+        const selectedCountLabel = document.getElementById('selected-count');
+
+        function updateSelectionState() {
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            const count = checkedBoxes.length;
+            
+            if (count > 0) {
+                selectionBar.classList.remove('hidden');
+                setTimeout(() => {
+                    selectionBar.classList.remove('opacity-0', 'translate-y-2');
+                }, 10);
+            } else {
+                selectionBar.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => {
+                    selectionBar.classList.add('hidden');
+                }, 300);
+            }
+            
+            selectedCountLabel.innerText = count;
+        }
+
+        masterCheckbox.addEventListener('change', (e) => {
+            rowCheckboxes.forEach(cb => cb.checked = e.target.checked);
+            updateSelectionState();
+        });
+
+        rowCheckboxes.forEach(cb => {
+            cb.addEventListener('change', () => {
+                updateSelectionState();
+                if (!cb.checked) masterCheckbox.checked = false;
+                if (document.querySelectorAll('.row-checkbox:checked').length === rowCheckboxes.length) {
+                    masterCheckbox.checked = true;
+                }
+            });
+        });
+
+        // Overlay Toggle
+        const compareOverlay = document.getElementById('compare-overlay');
+        function toggleCompareOverlay() {
+            if (compareOverlay.classList.contains('translate-y-full')) {
+                compareOverlay.classList.remove('translate-y-full');
+            } else {
+                compareOverlay.classList.add('translate-y-full');
+            }
+        }
+
+        // Atmosphere - Subtle mouse move parallax on glass panels
+        document.addEventListener('mousemove', (e) => {
+            const panels = document.querySelectorAll('.glass-panel');
+            const moveX = (e.clientX - window.innerWidth / 2) / 100;
+            const moveY = (e.clientY - window.innerHeight / 2) / 100;
+
+            panels.forEach(panel => {
+                panel.style.boxShadow = `${moveX}px ${moveY}px 20px rgba(99, 102, 241, 0.05)`;
+            });
+        });
+    </script>

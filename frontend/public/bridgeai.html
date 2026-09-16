@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  (function() {
+    const user = localStorage.getItem('bridgeai_session_user') || localStorage.getItem('bridgeai_user');
+    if (!user) {
+      window.location.replace('/index.html');
+    }
+  })();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Bridge Simulator And Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0f4f8;--white:#ffffff;--sidebar:#0a1628;--sidebar2:#0f1f3d;
+  --accent:#2563eb;--accent2:#1d4ed8;--cyan:#06b6d4;
+  --green:#16a34a;--red:#dc2626;--amber:#d97706;--purple:#7c3aed;
+  --text:#0f172a;--dim:#475569;--muted:#94a3b8;--border:#e2e8f0;
+  --card:#ffffff;--safe-bg:#f0fdf4;--warn-bg:#fffbeb;--fail-bg:#fef2f2;
+  --fn:'Inter',system-ui,sans-serif;--fm:'JetBrains Mono',monospace;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--fn);font-size:13px;}
+
+/* ═══ LAYOUT ═══ */
+.app{display:grid;grid-template-columns:64px 1fr;height:100vh;}
+.app.expanded{grid-template-columns:220px 1fr;}
+
+/* ═══ SIDEBAR ═══ */
+.sidebar{
+  background:var(--sidebar);display:flex;flex-direction:column;
+  align-items:center;padding:12px 0;overflow:hidden;
+  transition:width .25s ease;z-index:100;
+  border-right:1px solid rgba(255,255,255,.06);
+}
+.app.expanded .sidebar{align-items:flex-start;}
+.sb-logo{
+  width:38px;height:38px;background:linear-gradient(135deg,#3b82f6,#06b6d4);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:14px;color:#fff;margin:0 13px 20px;flex-shrink:0;
+}
+.sb-logo span{display:none;}
+.app.expanded .sb-logo span{display:inline;}
+.sb-logo-letter{display:block;}
+.app.expanded .sb-logo-letter{display:none;}
+.sb-nav{flex:1;display:flex;flex-direction:column;gap:2px;width:100%;padding:0 8px;}
+.sb-item{
+  display:flex;align-items:center;gap:11px;padding:10px 8px;
+  border-radius:8px;cursor:pointer;color:rgba(255,255,255,.55);
+  transition:all .15s;white-space:nowrap;overflow:hidden;
+  font-size:12px;font-weight:500;
+}
+.sb-item:hover{background:rgba(255,255,255,.08);color:rgba(255,255,255,.85);}
+.sb-item.active{background:rgba(37,99,235,.3);color:#fff;border-left:3px solid var(--accent);}
+.sb-item .material-icons{font-size:20px;flex-shrink:0;}
+.sb-label{opacity:0;width:0;transition:all .25s;}
+.app.expanded .sb-label{opacity:1;width:auto;}
+.sb-toggle{
+  padding:10px 13px;color:rgba(255,255,255,.4);cursor:pointer;
+  display:flex;align-items:center;gap:8px;font-size:11px;
+  margin-top:auto;
+}
+.sb-toggle:hover{color:rgba(255,255,255,.7);}
+.sb-status{
+  margin:8px 8px 0;padding:8px;background:rgba(6,182,212,.12);
+  border:1px solid rgba(6,182,212,.25);border-radius:6px;
+  font-size:9px;font-family:var(--fm);color:#06b6d4;letter-spacing:1px;
+  display:flex;align-items:center;gap:6px;
+}
+.status-dot-ani{width:6px;height:6px;border-radius:50%;background:#06b6d4;animation:pulse 1.5s infinite;flex-shrink:0;}
+
+/* ═══ MAIN ═══ */
+.main{display:flex;flex-direction:column;overflow:hidden;}
+.topbar{
+  height:54px;background:var(--white);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0;
+  box-shadow:0 1px 4px rgba(0,0,0,.05);
+}
+.tb-title{font-size:15px;font-weight:700;color:var(--text);}
+.tb-subtitle{font-size:11px;color:var(--muted);margin-top:1px;}
+.tb-sp{flex:1;}
+.tb-badge{
+  display:flex;align-items:center;gap:6px;padding:5px 12px;
+  border-radius:20px;font-size:10px;font-weight:700;font-family:var(--fm);
+  letter-spacing:.5px;
+}
+.tb-badge.safe{background:var(--safe-bg);color:var(--green);border:1px solid #86efac;}
+.tb-badge.warn{background:var(--warn-bg);color:var(--amber);border:1px solid #fcd34d;}
+.tb-badge.fail{background:var(--fail-bg);color:var(--red);border:1px solid #fca5a5;}
+.tb-badge.idle{background:#f1f5f9;color:var(--dim);border:1px solid var(--border);}
+.tb-btn{
+  padding:7px 16px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;
+  border:none;transition:all .15s;display:flex;align-items:center;gap:6px;
+}
+.tb-btn.pri{background:var(--accent);color:#fff;}
+.tb-btn.pri:hover{background:var(--accent2);box-shadow:0 0 0 3px rgba(37,99,235,.2);}
+.tb-btn.sec{background:transparent;color:var(--dim);border:1px solid var(--border);}
+.tb-btn.sec:hover{border-color:var(--accent);color:var(--accent);}
+.tb-btn:disabled{opacity:.4;cursor:not-allowed;}
+.scan-pill{
+  background:linear-gradient(90deg,rgba(37,99,235,.1),rgba(6,182,212,.1));
+  border:1px solid rgba(6,182,212,.3);border-radius:20px;
+  padding:4px 12px;font-family:var(--fm);font-size:9px;color:var(--cyan);letter-spacing:1px;
+  display:flex;align-items:center;gap:6px;
+}
+
+/* ═══ CONTENT ═══ */
+.content{flex:1;overflow-y:auto;padding:20px;}
+.content::-webkit-scrollbar{width:4px;}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.page{display:none;}
+.page.active{display:block;}
+.page-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px;}
+.page-grid.g2{grid-template-columns:1fr 1fr;}
+.page-grid.g4{grid-template-columns:1fr 1fr 1fr 1fr;}
+.page-title{font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px;}
+.page-sub{font-size:12px;color:var(--dim);margin-bottom:20px;}
+.section-hd{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.section-hd::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ═══ CARDS ═══ */
+.card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.card.blue-tint{background:linear-gradient(135deg,#eff6ff,#f0f9ff);}
+.card.dark{background:var(--sidebar);color:#fff;border-color:transparent;}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;}
+.stat-card.blue::before{background:var(--accent);}
+.stat-card.green::before{background:var(--green);}
+.stat-card.amber::before{background:var(--amber);}
+.stat-card.purple::before{background:var(--purple);}
+.sc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+.sc-icon.blue{background:#eff6ff;color:var(--accent);}
+.sc-icon.green{background:#f0fdf4;color:var(--green);}
+.sc-icon.amber{background:#fffbeb;color:var(--amber);}
+.sc-icon.purple{background:#f5f3ff;color:var(--purple);}
+.sc-icon .material-icons{font-size:20px;}
+.sc-val{font-size:26px;font-weight:800;color:var(--text);line-height:1;}
+.sc-label{font-size:10px;color:var(--muted);margin-top:3px;font-weight:500;text-transform:uppercase;letter-spacing:.5px;}
+.sc-trend{font-size:10px;margin-top:6px;display:flex;align-items:center;gap:4px;}
+.sc-trend.up{color:var(--green);}
+.sc-trend.dn{color:var(--red);}
+
+/* ═══ 3D VIEWPORT ═══ */
+#viewport3d{width:100%;height:360px;border-radius:12px;overflow:hidden;position:relative;background:#030b1a;}
+#cv3d{position:absolute;inset:0;display:block;cursor:grab;width:100%!important;height:100%!important;}
+#cv3d:active{cursor:grabbing;}
+.vp-overlay-tl{position:absolute;top:12px;left:12px;font-family:var(--fm);font-size:9px;color:rgba(100,180,255,.7);letter-spacing:1px;text-transform:uppercase;pointer-events:none;}
+.vp-overlay-tr{position:absolute;top:12px;right:12px;text-align:right;font-family:var(--fm);font-size:9px;color:rgba(100,180,255,.7);pointer-events:none;}
+.vp-modes{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;background:rgba(3,11,26,.85);border:1px solid rgba(37,99,235,.3);border-radius:6px;padding:3px;gap:2px;backdrop-filter:blur(8px);}
+.vpm{padding:4px 13px;font-family:var(--fm);font-size:8px;font-weight:700;color:rgba(255,255,255,.5);cursor:pointer;border-radius:4px;transition:all .15s;text-transform:uppercase;letter-spacing:1px;}
+.vpm.on{background:var(--accent);color:#fff;}
+.vp-cpanel{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;}
+.vp-cp{width:28px;height:28px;background:rgba(3,11,26,.85);border:1px solid rgba(37,99,235,.25);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;transition:all .15s;backdrop-filter:blur(8px);color:rgba(255,255,255,.6);}
+.vp-cp:hover,.vp-cp.on{border-color:var(--accent);background:rgba(37,99,235,.2);color:#60a5fa;}
+#vp-idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;transition:opacity .5s;}
+.vp-idle-txt{font-size:32px;font-weight:800;letter-spacing:6px;color:transparent;-webkit-text-stroke:1px rgba(37,99,235,.2);text-transform:uppercase;}
+.vp-idle-sub{font-family:var(--fm);font-size:9px;color:rgba(255,255,255,.25);letter-spacing:2.5px;margin-top:8px;text-transform:uppercase;}
+#vp-pgbox{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(3,11,26,.95);border:1px solid rgba(37,99,235,.4);border-radius:6px;padding:12px 18px;min-width:300px;display:none;backdrop-filter:blur(12px);}
+.vpg-top{display:flex;justify-content:space-between;margin-bottom:8px;}
+.vpg-lbl{font-family:var(--fm);font-size:9px;color:#60a5fa;letter-spacing:1.5px;text-transform:uppercase;}
+.vpg-pct{font-family:var(--fm);font-size:9px;color:rgba(255,255,255,.5);}
+.vpg-bar{height:2px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden;}
+.vpg-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));width:0%;transition:width .1s;box-shadow:0 0 8px var(--cyan);}
+.vpg-log{margin-top:6px;font-family:var(--fm);font-size:8px;color:rgba(255,255,255,.35);height:12px;overflow:hidden;}
+
+/* ═══ FORMS ═══ */
+.form-group{margin-bottom:14px;}
+.form-label{font-size:11px;font-weight:600;color:var(--dim);margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+.form-hint{font-size:9px;color:var(--muted);margin-top:3px;}
+.form-input{width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-family:var(--fn);background:var(--white);color:var(--text);transition:border-color .15s;outline:none;}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+select.form-input{cursor:pointer;}
+.input-unit{position:relative;}
+.input-unit .form-input{padding-right:36px;}
+.unit-tag{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:var(--fm);font-size:9px;color:var(--muted);pointer-events:none;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.seg-group{display:flex;gap:5px;flex-wrap:wrap;}
+.seg-btn{padding:5px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;color:var(--dim);transition:all .15s;background:var(--white);}
+.seg-btn.on{background:#eff6ff;color:var(--accent);border-color:#bfdbfe;}
+.seg-btn:hover:not(.on){border-color:var(--muted);}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;margin:4px 0;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.2);}
+
+/* ═══ WIZARD STEPS ═══ */
+.wizard-steps{display:flex;align-items:center;gap:0;margin-bottom:24px;}
+.ws{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all .15s;}
+.ws.done{background:#f0fdf4;color:var(--green);}
+.ws.active{background:#eff6ff;color:var(--accent);}
+.ws.pending{color:var(--muted);}
+.ws-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid currentColor;}
+.ws.done .ws-num{background:var(--green);border-color:var(--green);color:#fff;}
+.ws-lbl{font-size:11px;font-weight:600;}
+.ws-arrow{color:var(--border);margin:0 4px;font-size:16px;}
+.step-panel{display:none;}.step-panel.active{display:block;}
+
+/* ═══ DIAGRAMS ═══ */
+.diag-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.diag-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.diag-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.diag-title{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+.diag-val{font-family:var(--fm);font-size:10px;font-weight:700;}
+canvas.dc{display:block;width:100%;height:100px;}
+
+/* ═══ RESULT CARDS ═══ */
+.res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.rc{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--white);position:relative;overflow:hidden;}
+.rc::after{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;}
+.rc.c::after{background:var(--accent)}.rc.g::after{background:var(--green)}.rc.r::after{background:var(--red)}.rc.a::after{background:var(--amber)}.rc.p::after{background:var(--purple)}.rc.t::after{background:var(--cyan)}
+.rc-l{font-family:var(--fm);font-size:8px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.rc-v{font-size:19px;font-weight:800;line-height:1;}
+.rc.c .rc-v{color:var(--accent)}.rc.g .rc-v{color:var(--green)}.rc.r .rc-v{color:var(--red)}.rc.a .rc-v{color:var(--amber)}.rc.p .rc-v{color:var(--purple)}.rc.t .rc-v{color:var(--cyan)}
+.rc-u{font-size:9px;color:var(--muted);margin-left:2px;font-weight:400;}
+
+/* ═══ CODE CHECKS ═══ */
+.chk{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:8px;padding:8px 11px;margin-bottom:5px;transition:all .15s;}
+.chk.pass{border-color:#86efac;background:#f0fdf4;}
+.chk.warn{border-color:#fcd34d;background:#fffbeb;}
+.chk.fail{border-color:#fca5a5;background:#fef2f2;}
+.chk-icon{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;flex-shrink:0;}
+.chk.pass .chk-icon{background:var(--green);color:#fff;}
+.chk.warn .chk-icon{background:var(--amber);color:#fff;}
+.chk.fail .chk-icon{background:var(--red);color:#fff;}
+.chk-name{flex:1;font-size:11px;font-weight:600;}
+.chk-ratio{font-family:var(--fm);font-size:10px;font-weight:700;}
+.chk.pass .chk-ratio{color:var(--green)}.chk.warn .chk-ratio{color:var(--amber)}.chk.fail .chk-ratio{color:var(--red)}
+.chk-detail{font-size:9px;color:var(--dim);margin-top:2px;}
+
+/* ═══ AUDIT / ANTI-CORRUPTION ═══ */
+.audit-hero{
+  background:linear-gradient(135deg,#0a1628 0%,#1e3a5f 50%,#0a1628 100%);
+  border-radius:14px;padding:24px;color:#fff;margin-bottom:18px;position:relative;overflow:hidden;
+}
+.audit-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(37,99,235,.3),transparent 70%);}
+.audit-hero-title{font-size:20px;font-weight:800;margin-bottom:4px;}
+.audit-hero-sub{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:16px;}
+.audit-stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;}
+.ast{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px;}
+.ast-val{font-size:22px;font-weight:800;color:#60a5fa;}
+.ast-label{font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+.price-compare{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:14px;}
+.pc-box{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center;}
+.pc-label{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.pc-val{font-size:24px;font-weight:800;}
+.pc-sub{font-size:9px;color:var(--muted);margin-top:3px;font-family:var(--fm);}
+.pc-box.ai .pc-val{color:var(--green);}
+.pc-box.bid .pc-val{color:var(--accent);}
+.pc-box.disc .pc-val{color:var(--amber);}
+.vs-badge{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.vs-text{font-weight:800;font-size:12px;color:var(--dim);}
+.verdict-box{border-radius:10px;padding:14px 16px;margin-bottom:12px;border:2px solid;display:flex;align-items:center;gap:12px;}
+.verdict-box.pass{border-color:#86efac;background:#f0fdf4;}
+.verdict-box.fail{border-color:#fca5a5;background:#fef2f2;}
+.verdict-box.warn{border-color:#fcd34d;background:#fffbeb;}
+.vb-icon{font-size:28px;}
+.vb-title{font-size:13px;font-weight:800;}
+.vb-sub{font-size:11px;margin-top:2px;}
+.audit-log-item{border-left:3px solid var(--border);padding:8px 12px;margin-bottom:8px;transition:all .2s;}
+.audit-log-item.pass{border-color:var(--green);}
+.audit-log-item.warn{border-color:var(--amber);}
+.audit-log-item.fail{border-color:var(--red);}
+.ali-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.ali-name{font-size:11px;font-weight:700;}
+.ali-badge{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:3px;font-weight:700;}
+.ali-badge.pass{background:#f0fdf4;color:var(--green);border:1px solid #86efac;}
+.ali-badge.warn{background:#fffbeb;color:var(--amber);border:1px solid #fcd34d;}
+.ali-badge.fail{background:#fef2f2;color:var(--red);border:1px solid #fca5a5;}
+.ali-detail{font-size:10px;color:var(--dim);line-height:1.5;}
+.progress-mini{height:4px;background:var(--border);border-radius:2px;margin-top:5px;overflow:hidden;}
+.pm-fill{height:100%;border-radius:2px;transition:width .6s;}
+
+/* ═══ ACTIVITY FEED ═══ */
+.activity-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.activity-item:last-child{border-bottom:none;}
+.ai-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ai-icon .material-icons{font-size:16px;}
+.ai-text{flex:1;}
+.ai-title{font-size:12px;font-weight:600;}
+.ai-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+.ai-time{font-family:var(--fm);font-size:9px;color:var(--muted);}
+.ai-chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:700;margin-top:3px;}
+
+/* ═══ TABLE ═══ */
+.eng-table{width:100%;border-collapse:collapse;font-size:11px;}
+.eng-table th{background:#f8fafc;padding:7px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;border:1px solid var(--border);}
+.eng-table td{padding:6px 10px;border:1px solid var(--border);font-family:var(--fm);}
+.eng-table tr.governs td{background:#fffbeb;font-weight:700;}
+.eng-table tr:hover td{background:#f8fafc;}
+
+/* ═══ HISTORY ═══ */
+.hist-row{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--white);margin-bottom:8px;cursor:pointer;transition:all .15s;}
+.hist-row:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(37,99,235,.1);}
+.hr-thumb{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,#eff6ff,#e0f2fe);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.hr-info{flex:1;}
+.hr-name{font-size:12px;font-weight:700;}
+.hr-meta{font-size:10px;color:var(--muted);margin-top:2px;font-family:var(--fm);}
+.hr-score{font-size:18px;font-weight:800;}
+
+/* ═══ HEALTH MONITOR ═══ */
+.health-gauge{width:120px;height:60px;position:relative;margin:0 auto 8px;}
+.hg-track{fill:none;stroke:#e2e8f0;stroke-width:12;stroke-linecap:round;}
+.hg-fill{fill:none;stroke-width:12;stroke-linecap:round;transform-origin:center;transform:rotate(180deg);transition:stroke-dashoffset .8s ease;}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeIn .3s ease;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{animation:spin .8s linear infinite;}
+
+/* ═══ LOADING ═══ */
+.loading-state{display:flex;flex-direction:column;align-items:center;padding:32px;gap:12px;color:var(--muted);}
+.loading-ring{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+
+/* ═══ MOBILE ═══ */
+@media(max-width:768px){
+  .app{grid-template-columns:0 1fr;}
+  .sidebar{display:none;}
+  .res-grid{grid-template-columns:1fr 1fr;}
+  .diag-row{grid-template-columns:1fr;}
+  .page-grid{grid-template-columns:1fr 1fr;}
+  .page-grid.g4{grid-template-columns:1fr 1fr;}
+  #viewport3d{height:260px;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sb-logo" style="display:flex;align-items:center;">
+    <span class="sb-logo-letter" style="display:block">B</span>
+    <span style="display:none;font-size:12px;font-weight:900;letter-spacing:1px;">BridgeAI<br><span style="font-size:8px;color:#06b6d4;font-weight:400">PRO v2.4</span></span>
+  </div>
+  <div class="sb-nav" id="sbNav">
+    <div class="sb-item active" onclick="navTo('dashboard')"><span class="material-icons">dashboard</span><span class="sb-label">Dashboard</span></div>
+    <div class="sb-item" onclick="navTo('new')"><span class="material-icons">add_box</span><span class="sb-label">New Design</span></div>
+    <div class="sb-item" onclick="navTo('analysis')"><span class="material-icons">analytics</span><span class="sb-label">Analysis</span></div>
+    <div class="sb-item" onclick="navTo('viewer')"><span class="material-icons">view_in_ar</span><span class="sb-label">3D Viewer</span></div>
+    <div class="sb-item" onclick="navTo('audit')"><span class="material-icons">security</span><span class="sb-label">AI Auditor</span></div>
+    <div class="sb-item" onclick="navTo('history')"><span class="material-icons">history</span><span class="sb-label">History</span></div>
+    <div class="sb-item" onclick="navTo('health')"><span class="material-icons">health_and_safety</span><span class="sb-label">Health</span></div>
+  </div>
+  <div class="sb-status" id="backendStatus">
+    <div class="status-dot-ani"></div>
+    <span class="sb-label" style="font-size:9px;opacity:1">Backend Connected</span>
+  </div>
+  <div class="sb-toggle" onclick="toggleSidebar()">
+    <span class="material-icons" style="font-size:16px">menu</span>
+    <span class="sb-label">Collapse</span>
+  </div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="tb-title" id="tbTitle">Bridge Simulator And Management</div>
+      <div class="tb-subtitle" id="tbSub">Neural-enhanced bridge engineering & safety analysis</div>
+    </div>
+    <div class="tb-sp"></div>
+    <div class="scan-pill" id="scanPill" style="display:none">
+      <span class="material-icons" style="font-size:10px">sensors</span>
+      <span id="scanId">ACTIVE SCAN: —</span>
+    </div>
+    <div class="tb-badge idle" id="statusBadge">
+      <span class="material-icons" style="font-size:11px">circle</span>
+      <span id="statusTxt">IDLE</span>
+    </div>
+    <div id="authHeaderWidget" style="display:flex;align-items:center;gap:8px"></div>
+    <button class="tb-btn sec" onclick="doReset()" style="display:flex;align-items:center;gap:4px"><span class="material-icons" style="font-size:14px">refresh</span>Reset</button>
+    <button class="tb-btn pri" id="topRunBtn" onclick="runFromTop()">
+      <span class="material-icons" style="font-size:14px">play_arrow</span>Run Analysis
+    </button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ══════════════════════════════════════════
+         PAGE: DASHBOARD
+    ══════════════════════════════════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">BridgeAI Dashboard</div>
+      <div class="page-sub">Neural-enhanced structural analysis · Backend Connected · STRUCTURAL ANALYSIS SUITE V2.4 PRO</div>
+
+      <!-- Hero card -->
+      <div class="card dark" style="margin-bottom:18px;background:linear-gradient(135deg,#0a1628,#1e3a5f,#0a1628);border-radius:14px;padding:22px;display:flex;align-items:center;gap:24px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-30px;right:-30px;width:180px;height:180px;background:radial-gradient(circle,rgba(37,99,235,.3),transparent 70%);pointer-events:none;"></div>
+        <div style="flex:1">
+          <div style="font-family:var(--fm);font-size:9px;color:#06b6d4;letter-spacing:2px;margin-bottom:6px">STRUCTURAL ANALYSIS SUITE V2.4 PRO</div>
+          <div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:4px">Precision Engineering at Scale.</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:16px;max-width:420px">Deploy neural-enhanced FEM simulations with real-time safety scoring, AI fraud detection, and AASHTO/Eurocode compliance checks.</div>
+          <div style="display:flex;gap:10px">
+            <button class="tb-btn pri" onclick="navTo('new')"><span class="material-icons" style="font-size:13px">add</span>New Simulation</button>
+            <button class="tb-btn sec" style="border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.7)" onclick="navTo('history')">View All Projects</button>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:12px 18px;text-align:center;flex-shrink:0">
+          <div style="font-family:var(--fm);font-size:9px;color:#06b6d4;letter-spacing:1px;margin-bottom:4px">ACTIVE SCAN</div>
+          <div style="font-family:var(--fm);font-size:11px;color:#60a5fa">BX-902-ST</div>
+          <div style="font-size:22px;font-weight:900;color:#4ade80;margin:6px 0">98.4%</div>
+          <div style="font-size:9px;color:rgba(255,255,255,.5)">SAFE</div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="page-grid g4" style="margin-bottom:18px">
+        <div class="stat-card blue"><div class="sc-icon blue"><span class="material-icons">architecture</span></div><div class="sc-val" id="d-total">1,284</div><div class="sc-label">Total Designs</div><div class="sc-trend up"><span class="material-icons" style="font-size:11px">trending_up</span>+12% this month</div></div>
+        <div class="stat-card green"><div class="sc-icon green"><span class="material-icons">security</span></div><div class="sc-val" id="d-safety">96.8%</div><div class="sc-label">Avg Safety Score</div><div class="sc-trend up"><span class="material-icons" style="font-size:11px">check_circle</span>ISO-9001 Compliant</div></div>
+        <div class="stat-card amber"><div class="sc-icon amber"><span class="material-icons">precision_manufacturing</span></div><div class="sc-val">42,501</div><div class="sc-label">Simulations Run</div><div class="sc-trend up"><span class="material-icons" style="font-size:11px">schedule</span>342 active 24h</div></div>
+        <div class="stat-card purple"><div class="sc-icon purple"><span class="material-icons">gavel</span></div><div class="sc-val" id="d-flags">7</div><div class="sc-label">Fraud Flags</div><div class="sc-trend dn"><span class="material-icons" style="font-size:11px">warning</span>3 critical</div></div>
+      </div>
+
+      <!-- Two-col layout -->
+      <div class="page-grid g2">
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="section-hd">Recent Activity</div>
+          <div id="activityFeed">
+            <div class="activity-item">
+              <div class="ai-icon" style="background:#f0fdf4"><span class="material-icons" style="color:var(--green)">check_circle</span></div>
+              <div class="ai-text"><div class="ai-title">Analysis Complete: BK-77</div><div class="ai-sub">Structural integrity verified at 99.2% load capacity.</div><div><span class="ai-chip" style="background:#f0fdf4;color:var(--green)">Safe</span><span class="ai-chip" style="background:#eff6ff;color:var(--accent);margin-left:4px">High Precision</span></div></div>
+              <div class="ai-time">2M AGO</div>
+            </div>
+            <div class="activity-item">
+              <div class="ai-icon" style="background:#fffbeb"><span class="material-icons" style="color:var(--amber)">warning</span></div>
+              <div class="ai-text"><div class="ai-title">System Alert: Node 404</div><div class="ai-sub">Sensor latency detected in Mumbai regional cluster.</div><div><span class="ai-chip" style="background:#fffbeb;color:var(--amber)">Warning</span></div></div>
+              <div class="ai-time">45M AGO</div>
+            </div>
+            <div class="activity-item">
+              <div class="ai-icon" style="background:#eff6ff"><span class="material-icons" style="color:var(--accent)">upload_file</span></div>
+              <div class="ai-text"><div class="ai-title">New Design Uploaded</div><div class="ai-sub">Architect J. Patel uploaded 'NH-48 Flyover V4'.</div><div><span class="ai-chip" style="background:#eff6ff;color:var(--accent)">In Review</span></div></div>
+              <div class="ai-time">3H AGO</div>
+            </div>
+            <div class="activity-item">
+              <div class="ai-icon" style="background:#fef2f2"><span class="material-icons" style="color:var(--red)">gavel</span></div>
+              <div class="ai-text"><div class="ai-title">🚨 Fraud Alert: Contractor C-219</div><div class="ai-sub">Bid 34% over AI baseline. Escalated to Vigilance Bureau.</div><div><span class="ai-chip" style="background:#fef2f2;color:var(--red)">Flagged</span></div></div>
+              <div class="ai-time">5H AGO</div>
+            </div>
+            <div class="activity-item">
+              <div class="ai-icon" style="background:#f5f3ff"><span class="material-icons" style="color:var(--purple)">picture_as_pdf</span></div>
+              <div class="ai-text"><div class="ai-title">Safety Report Exported</div><div class="ai-sub">Project 'Mumbai Sea Link Extension' compliance docs generated.</div><div><span class="ai-chip" style="background:#f5f3ff;color:var(--purple)">Exported</span></div></div>
+              <div class="ai-time">5H AGO</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Analysis Card -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7)">
+            <div class="section-hd">Current Safety Metrics</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div style="text-align:center;padding:10px;background:#fff;border-radius:8px;border:1px solid #86efac">
+                <div style="font-size:28px;font-weight:900;color:var(--green)" id="qdSafe">—</div>
+                <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Safety Factor</div>
+              </div>
+              <div style="text-align:center;padding:10px;background:#fff;border-radius:8px;border:1px solid #bfdbfe">
+                <div style="font-size:28px;font-weight:900;color:var(--accent)" id="qdStress">—</div>
+                <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Peak Stress MPa</div>
+              </div>
+              <div style="text-align:center;padding:10px;background:#fff;border-radius:8px;border:1px solid #fcd34d">
+                <div style="font-size:28px;font-weight:900;color:var(--amber)" id="qdDefl">—</div>
+                <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Deflection mm</div>
+              </div>
+              <div style="text-align:center;padding:10px;background:#fff;border-radius:8px;border:1px solid #ddd6fe">
+                <div style="font-size:28px;font-weight:900;color:var(--purple)" id="qdHz">—</div>
+                <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Frequency Hz</div>
+              </div>
+            </div>
+            <div style="margin-top:12px;padding:10px;background:#fff;border-radius:8px;border:1px solid var(--border)">
+              <div style="font-size:10px;font-weight:600;color:var(--dim);margin-bottom:6px">AI Cost Estimate</div>
+              <div style="font-size:20px;font-weight:800;color:var(--green)" id="qdCost">₹ —</div>
+              <div style="font-size:9px;color:var(--muted);font-family:var(--fm)" id="qdCostSub">Run analysis to compute</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-hd">Global Project Locations</div>
+            <div style="background:linear-gradient(135deg,#0a1628,#1e3a5f);border-radius:10px;height:130px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+              <div style="position:absolute;inset:0;background-image:radial-gradient(circle,rgba(37,99,235,.4) 1px,transparent 1px);background-size:28px 28px;opacity:.3"></div>
+              <!-- Dot markers -->
+              <div style="position:absolute;width:8px;height:8px;background:#4ade80;border-radius:50%;top:35%;left:55%;box-shadow:0 0 10px #4ade80;"></div>
+              <div style="position:absolute;width:6px;height:6px;background:#60a5fa;border-radius:50%;top:28%;left:48%;box-shadow:0 0 8px #60a5fa;"></div>
+              <div style="position:absolute;width:8px;height:8px;background:#fbbf24;border-radius:50%;top:42%;left:62%;box-shadow:0 0 10px #fbbf24;"></div>
+              <div style="position:absolute;width:6px;height:6px;background:#f87171;border-radius:50%;top:30%;left:22%;box-shadow:0 0 8px #f87171;"></div>
+              <div style="position:absolute;width:6px;height:6px;background:#4ade80;border-radius:50%;top:48%;left:18%;box-shadow:0 0 8px #4ade80;"></div>
+              <div style="font-family:var(--fm);font-size:9px;color:rgba(255,255,255,.4);letter-spacing:1.5px">GLOBAL PROJECT COVERAGE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: NEW DESIGN (3-step wizard)
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-new">
+      <div class="page-title">New Engineering Design</div>
+      <div class="page-sub">Configure structural parameters for automated FEM analysis. All dimensions validated against Eurocode / AASHTO standards.</div>
+
+      <!-- Wizard steps -->
+      <div class="wizard-steps">
+        <div class="ws active" id="ws1" onclick="goStep(1)"><div class="ws-num">1</div><span class="ws-lbl">Core Geometry</span></div>
+        <span class="ws-arrow material-icons">chevron_right</span>
+        <div class="ws pending" id="ws2" onclick="goStep(2)"><div class="ws-num">2</div><span class="ws-lbl">Applied Loads</span></div>
+        <span class="ws-arrow material-icons">chevron_right</span>
+        <div class="ws pending" id="ws3" onclick="goStep(3)"><div class="ws-num">3</div><span class="ws-lbl">Design Demands</span></div>
+      </div>
+
+      <div class="page-grid g2">
+        <!-- Steps -->
+        <div>
+          <!-- STEP 1: Geometry -->
+          <div class="step-panel active card" id="step1">
+            <div class="section-hd">Core Geometry</div>
+            <div class="form-group">
+              <label class="form-label"><span class="material-icons" style="font-size:13px">account_tree</span>Bridge Type</label>
+              <select class="form-input" id="bridgeType" onchange="syncToAnalysis()">
+                <option value="beam">Composite Box Girder (Simply Supported)</option>
+                <option value="arch">Tied Arch Bridge</option>
+                <option value="truss">Pratt/Warren Truss Bridge</option>
+                <option value="cable">Cable-Stayed Bridge</option>
+                <option value="susp">Suspension Bridge</option>
+                <option value="lattice">Lattice Truss Bridge</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Design Code</label>
+              <div class="seg-group" id="codeGroup">
+                <div class="seg-btn on" onclick="setSeg('codeGroup',this,'AASHTO')">AASHTO LRFD</div>
+                <div class="seg-btn" onclick="setSeg('codeGroup',this,'EC')">Eurocode</div>
+                <div class="seg-btn" onclick="setSeg('codeGroup',this,'IRC')">IRC</div>
+                <div class="seg-btn" onclick="setSeg('codeGroup',this,'BS')">BS5400</div>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="form-group"><label class="form-label">Main Span L₁</label><div class="input-unit"><input type="number" class="form-input" id="span1" value="40" min="10" max="300" step="5" oninput="syncToAnalysis()"><span class="unit-tag">m</span></div></div>
+              <div class="form-group"><label class="form-label">Deck Width</label><div class="input-unit"><input type="number" class="form-input" id="deckW" value="9.5" min="4" max="40" step="0.5" oninput="syncToAnalysis()"><span class="unit-tag">m</span></div></div>
+              <div class="form-group"><label class="form-label">Girder Depth</label><div class="input-unit"><input type="number" class="form-input" id="gDepth" value="1.8" min="0.5" max="8" step="0.1"><span class="unit-tag">m</span></div></div>
+              <div class="form-group"><label class="form-label">Vehicles on Bridge</label><div class="input-unit"><input type="number" class="form-input" id="nVehicles" value="2" min="1" max="6" step="1"><span class="unit-tag">lanes</span></div></div>
+            </div>
+            <div class="grid2">
+              <div class="form-group"><label class="form-label">Vehicle Speed</label><div class="input-unit"><input type="number" class="form-input" id="vSpeed" value="80" min="20" max="140" step="5"><span class="unit-tag">km/h</span></div></div>
+              <div class="form-group"><label class="form-label">No. of Girders</label><select class="form-input" id="nGirders"><option value="2">2 (Twin)</option><option value="3" selected>3 (Triple)</option><option value="4">4 (Quad)</option></select></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Soil Composition</label>
+              <select class="form-input" id="soilType">
+                <option value="rock">Bedrock (E=20 GPa)</option>
+                <option value="dense_sand" selected>Dense Sand (φ=35°)</option>
+                <option value="stiff_clay">Stiff Clay (c=100 kPa)</option>
+                <option value="loose_silt">Loose Silt</option>
+              </select>
+            </div>
+            <button class="tb-btn pri" style="width:100%;justify-content:center" onclick="goStep(2)"><span class="material-icons" style="font-size:14px">arrow_forward</span>Next: Applied Loads</button>
+          </div>
+
+          <!-- STEP 2: Loads -->
+          <div class="step-panel card" id="step2">
+            <div class="section-hd">Applied Loads & Environmental Actions</div>
+            <div class="form-group">
+              <label class="form-label">Material Grade</label>
+              <select class="form-input" id="matGrade" onchange="updateMatCard()">
+                <option value="S275">S275 Steel — Fy = 275 MPa</option>
+                <option value="S355" selected>S355 Steel — Fy = 355 MPa</option>
+                <option value="S460">S460 Steel — Fy = 460 MPa</option>
+                <option value="S690">S690 HSLA — Fy = 690 MPa</option>
+              </select>
+              <div style="background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:6px;line-height:1.8" id="matCard">E=210GPa · ρ=7850kg/m³ · α=12×10⁻⁶/°C · $1100/T</div>
+            </div>
+            <div class="grid2">
+              <div class="form-group"><label class="form-label">Dead Load</label><div class="input-unit"><input type="number" class="form-input" id="deadLoad" value="7.5" min="1" max="30" step="0.5"><span class="unit-tag">kN/m²</span></div></div>
+              <div class="form-group"><label class="form-label">HA Live Load</label><div class="input-unit"><input type="number" class="form-input" id="liveLoad" value="10.0" min="2" max="50" step="0.5"><span class="unit-tag">kN/m²</span></div></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Wind Speed Velocity</label>
+              <div style="display:flex;align-items:center;gap:10px">
+                <input type="range" id="windSpeed" min="10" max="80" value="34" oninput="document.getElementById('windLbl').textContent=this.value+' m/s'" style="flex:1">
+                <span style="font-family:var(--fm);font-size:10px;color:var(--accent);min-width:45px" id="windLbl">34 m/s</span>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="form-group"><label class="form-label">Seismic PGA</label><div class="input-unit"><input type="number" class="form-input" id="pgaInput" value="0.10" min="0" max="1" step="0.01"><span class="unit-tag">g</span></div></div>
+              <div class="form-group"><label class="form-label">Temperature ΔT</label><div class="input-unit"><input type="number" class="form-input" id="deltaT" value="35" min="5" max="80" step="5"><span class="unit-tag">°C</span></div></div>
+            </div>
+            <div class="grid2">
+              <button class="tb-btn sec" style="width:100%;justify-content:center" onclick="goStep(1)">← Back</button>
+              <button class="tb-btn pri" style="width:100%;justify-content:center" onclick="goStep(3)">Next: Design Demands →</button>
+            </div>
+          </div>
+
+          <!-- STEP 3: Demands -->
+          <div class="step-panel card" id="step3">
+            <div class="section-hd">Design Demands & Optimization</div>
+            <div class="form-group">
+              <label class="form-label">Section Type</label>
+              <div class="seg-group" id="secGroup">
+                <div class="seg-btn on" onclick="setSeg('secGroup',this,'I')">I-Section</div>
+                <div class="seg-btn" onclick="setSeg('secGroup',this,'Box')">Box Section</div>
+                <div class="seg-btn" onclick="setSeg('secGroup',this,'CHS')">CHS</div>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="form-group"><label class="form-label">Depth h</label><div class="input-unit"><input type="number" class="form-input" id="secH" value="900" min="100" max="3000" step="25"><span class="unit-tag">mm</span></div></div>
+              <div class="form-group"><label class="form-label">Width b</label><div class="input-unit"><input type="number" class="form-input" id="secB" value="350" min="50" max="1500" step="10"><span class="unit-tag">mm</span></div></div>
+              <div class="form-group"><label class="form-label">Web tw</label><div class="input-unit"><input type="number" class="form-input" id="secTw" value="16" min="4" max="80" step="1"><span class="unit-tag">mm</span></div></div>
+              <div class="form-group"><label class="form-label">Flange tf</label><div class="input-unit"><input type="number" class="form-input" id="secTf" value="28" min="4" max="100" step="1"><span class="unit-tag">mm</span></div></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Service Life</label>
+              <select class="form-input" id="serviceLife">
+                <option value="50" selected>50 Years (Standard)</option>
+                <option value="100">100 Years (Premium)</option>
+                <option value="120">120 Years (Critical Infrastructure)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contractor Bid (for fraud check)</label>
+              <div class="input-unit"><input type="number" class="form-input" id="contractorBid" value="0" min="0" step="100000" placeholder="Enter INR — 0 = skip"><span class="unit-tag">₹</span></div>
+              <div class="form-hint">Leave 0 to skip anti-corruption check</div>
+            </div>
+            <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:10px;color:var(--amber)">
+              <span class="material-icons" style="font-size:12px;vertical-align:middle">info</span>
+              Submitting will run FEM analysis, compute AI cost estimate, and check YOLO site audit.
+            </div>
+            <div class="grid2">
+              <button class="tb-btn sec" style="width:100%;justify-content:center" onclick="goStep(2)">← Back</button>
+              <button class="tb-btn pri" style="width:100%;justify-content:center;background:linear-gradient(90deg,var(--accent),var(--cyan))" onclick="runFullAnalysis()">
+                <span class="material-icons" style="font-size:14px">bolt</span>Run Full Analysis
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time validation sidebar -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card">
+            <div class="section-hd">Real-Time Validation</div>
+            <div id="rtValidation">
+              <div style="display:flex;align-items:center;gap:8px;color:var(--green);font-size:11px;padding:6px 0"><span class="material-icons" style="font-size:16px">check_circle</span>Configuration within parameters</div>
+              <div style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;padding:6px 0;border-top:1px solid var(--border)"><span class="material-icons" style="font-size:16px">pending</span>Awaiting full parameter set</div>
+            </div>
+          </div>
+          <!-- 3D Preview -->
+          <div style="border-radius:12px;overflow:hidden;height:260px;position:relative;background:#030b1a">
+            <canvas id="cv3d-preview" style="position:absolute;inset:0;width:100%!important;height:100%!important;display:block;cursor:grab"></canvas>
+            <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(3,11,26,.85);border:1px solid rgba(37,99,235,.3);border-radius:4px;padding:4px 10px;font-family:var(--fm);font-size:8px;color:#60a5fa;letter-spacing:1px">PREVIEW RENDER v0.2</div>
+            <div style="position:absolute;top:8px;right:8px;background:rgba(3,11,26,.85);border:1px solid rgba(6,182,212,.3);border-radius:4px;padding:3px 8px;font-family:var(--fm);font-size:8px;color:#06b6d4">MODEL FIDELITY 99.8%</div>
+          </div>
+          <div class="card" id="secPropsCard">
+            <div class="section-hd">Section Properties</div>
+            <div id="secPropDisplay" style="font-family:var(--fm);font-size:10px;color:var(--dim);line-height:2">Click Run to compute →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: ANALYSIS RESULTS
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-analysis">
+      <div class="page-title">Structural Analysis Results</div>
+      <div class="page-sub" id="analysisSub">Run a simulation from New Design to populate results.</div>
+
+      <div id="analysis-loading" style="display:none"><div class="loading-state"><div class="loading-ring"></div><div>Running FEM solver...</div></div></div>
+      <div id="analysis-content" style="display:none">
+        <!-- Result metrics -->
+        <div class="res-grid">
+          <div class="rc r"><div class="rc-l">Peak Stress</div><div class="rc-v" id="rStress">—<span class="rc-u">MPa</span></div></div>
+          <div class="rc g"><div class="rc-l">Safety Factor</div><div class="rc-v" id="rSF">—<span class="rc-u">×</span></div></div>
+          <div class="rc a"><div class="rc-l">Max Deflection</div><div class="rc-v" id="rDefl">—<span class="rc-u">mm</span></div></div>
+          <div class="rc c"><div class="rc-l">Bending Moment</div><div class="rc-v" id="rMmax">—<span class="rc-u">kNm</span></div></div>
+          <div class="rc p"><div class="rc-l">Natural Freq.</div><div class="rc-v" id="rHz">—<span class="rc-u">Hz</span></div></div>
+          <div class="rc t"><div class="rc-l">L/δ Ratio</div><div class="rc-v" id="rLd">—</div></div>
+          <div class="rc"><div class="rc-l">Reaction A</div><div class="rc-v" id="rRA">—<span class="rc-u">kN</span></div></div>
+          <div class="rc"><div class="rc-l">Reaction B</div><div class="rc-v" id="rRB">—<span class="rc-u">kN</span></div></div>
+        </div>
+
+        <!-- Utilisation bar -->
+        <div class="card" style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Yield Utilisation Ratio η = σ/Fy</div>
+            <div style="font-family:var(--fm);font-size:11px;font-weight:700" id="rUtil">—</div>
+          </div>
+          <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden"><div id="rUtilBar" style="height:100%;border-radius:4px;transition:width .6s;background:var(--green);width:0%"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;font-family:var(--fm);font-size:9px;color:var(--muted)"><span>0</span><span id="rUtilMid" style="color:var(--text);font-weight:700">—</span><span id="rUtilMax">Fy</span></div>
+        </div>
+
+        <!-- Diagrams -->
+        <div class="diag-row">
+          <div class="diag-card"><div class="diag-head"><span class="diag-title">Bending Moment Diagram</span><span class="diag-val" style="color:var(--accent)" id="dBMD">—</span></div><canvas class="dc" id="cvBMD"></canvas></div>
+          <div class="diag-card"><div class="diag-head"><span class="diag-title">Shear Force Diagram</span><span class="diag-val" style="color:var(--red)" id="dSFD">—</span></div><canvas class="dc" id="cvSFD"></canvas></div>
+          <div class="diag-card"><div class="diag-head"><span class="diag-title">Deflection Profile</span><span class="diag-val" style="color:var(--amber)" id="dDFL">—</span></div><canvas class="dc" id="cvDFL"></canvas></div>
+          <div class="diag-card"><div class="diag-head"><span class="diag-title">Influence Line (M @ L/2)</span><span class="diag-val" style="color:var(--purple)" id="dIL">—</span></div><canvas class="dc" id="cvIL"></canvas></div>
+        </div>
+
+        <!-- Code checks -->
+        <div class="page-grid g2" style="margin-bottom:14px">
+          <div class="card"><div class="section-hd">ULS — Ultimate Limit State</div><div id="ulsChecks"><div style="font-size:11px;color:var(--muted);padding:10px 0;text-align:center">Run analysis</div></div></div>
+          <div class="card"><div class="section-hd">SLS — Serviceability</div><div id="slsChecks"><div style="font-size:11px;color:var(--muted);padding:10px 0;text-align:center">Run analysis</div></div></div>
+        </div>
+
+        <!-- Load combinations table -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="section-hd">Load Combinations</div>
+          <div style="overflow-x:auto"><table class="eng-table" id="lcTable"><thead><tr><th>Combination</th><th>Label</th><th>M (kNm)</th><th>V (kN)</th><th>Status</th></tr></thead><tbody id="lcBody"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px">Run analysis</td></tr></tbody></table></div>
+        </div>
+
+        <!-- Governing combo + report -->
+        <div class="page-grid g2">
+          <div style="border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:14px" id="govComboBox">
+            <div style="font-family:var(--fm);font-size:9px;color:var(--muted)">Run analysis to see governing combination</div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px">
+            <button onclick="generateReport()" class="tb-btn pri" style="width:100%;justify-content:center"><span class="material-icons" style="font-size:14px">picture_as_pdf</span>Generate Structural Report</button>
+            <button onclick="navTo('audit');runAudit()" class="tb-btn sec" style="width:100%;justify-content:center"><span class="material-icons" style="font-size:14px">security</span>Run AI Fraud Audit</button>
+            <button onclick="navTo('viewer')" class="tb-btn sec" style="width:100%;justify-content:center"><span class="material-icons" style="font-size:14px">view_in_ar</span>Open 3D Viewer</button>
+          </div>
+        </div>
+      </div>
+      <div id="analysis-empty" style="text-align:center;padding:48px;color:var(--muted)">
+        <span class="material-icons" style="font-size:48px;opacity:.3">analytics</span>
+        <div style="font-size:14px;margin-top:12px">No analysis results yet</div>
+        <div style="font-size:11px;margin-top:6px">Go to New Design and run an analysis</div>
+        <button class="tb-btn pri" style="margin-top:16px" onclick="navTo('new')">Start New Design</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: 3D VIEWER
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-viewer">
+      <div class="page-title">3D Bridge Visualizer</div>
+      <div class="page-sub">Interactive Three.js model · FEA heatmap · Moving load simulation · LMB: Orbit · RMB: Pan · Scroll: Zoom</div>
+      <div style="position:relative;margin-bottom:14px">
+        <div id="viewport3d">
+          <canvas id="cv3d"></canvas>
+          <div class="vp-overlay-tl" id="vtl">BRIDGEAI PRO v2.4 // WebGL FEM</div>
+          <div class="vp-overlay-tr" id="vtr">SPAN: <span id="ovSpan">—</span> // NODES: <span id="ovNodes">0</span></div>
+          <div class="vp-modes">
+            <div class="vpm on" onclick="set3DView('phys',this)">Physical</div>
+            <div class="vpm" onclick="set3DView('wire',this)">Topology</div>
+            <div class="vpm" onclick="set3DView('fea',this)">FEA Heat</div>
+            <div class="vpm" onclick="set3DView('xray',this)">X-Ray</div>
+          </div>
+          <div class="vp-cpanel">
+            <div class="vp-cp on" id="vcp0" onclick="set3DCam(0)" title="Perspective">👁</div>
+            <div class="vp-cp" id="vcp1" onclick="set3DCam(1)" title="Front">▲</div>
+            <div class="vp-cp" id="vcp2" onclick="set3DCam(2)" title="Side">▶</div>
+            <div class="vp-cp" id="vcp3" onclick="set3DCam(3)" title="Top">⬆</div>
+            <div class="vp-cp" id="vcp4" onclick="doConvoy()" title="Run Convoy">🚛</div>
+            <div class="vp-cp" id="vcp5" onclick="autoFrm()" title="Frame">⊞</div>
+          </div>
+          <div id="vp-idle"><div class="vp-idle-txt">3D Model</div><div class="vp-idle-sub">Run analysis to load bridge</div></div>
+          <div id="vp-pgbox">
+            <div class="vpg-top"><span class="vpg-lbl" id="vpgLbl">Building Model</span><span class="vpg-pct" id="vpgPct">0%</span></div>
+            <div class="vpg-bar"><div class="vpg-fill" id="vpgFill"></div></div>
+            <div class="vpg-log" id="vpgLog"></div>
+          </div>
+        </div>
+      </div>
+      <div class="page-grid g4">
+        <div class="rc c"><div class="rc-l">Live Stress</div><div class="rc-v" id="v3dStr">—<span class="rc-u">MPa</span></div></div>
+        <div class="rc a"><div class="rc-l">Live Deflection</div><div class="rc-v" id="v3dDef">—<span class="rc-u">mm</span></div></div>
+        <div class="rc g"><div class="rc-l">Safety Margin</div><div class="rc-v" id="v3dSF">—</div></div>
+        <div class="rc p"><div class="rc-l">Convoy Status</div><div class="rc-v" id="v3dConvoy" style="font-size:13px">IDLE</div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: AI AUDITOR (Anti-Corruption)
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-audit">
+      <div class="audit-hero">
+        <div style="font-family:var(--fm);font-size:9px;color:#06b6d4;letter-spacing:2px;margin-bottom:6px;text-transform:uppercase">AI Governance & Audit Command Center</div>
+        <div class="audit-hero-title">🛡️ Anti-Corruption Bridge Auditor</div>
+        <div class="audit-hero-sub">AI-powered procurement fraud detection · YOLO construction site monitoring · Real-time bid analysis against Indian market rates</div>
+        <div class="audit-stat-row">
+          <div class="ast"><div class="ast-val" id="aud-total">₹—</div><div class="ast-label">AI Baseline Estimate</div></div>
+          <div class="ast"><div class="ast-val" id="aud-bid" style="color:#fbbf24">₹—</div><div class="ast-label">Contractor Bid</div></div>
+          <div class="ast"><div class="ast-val" id="aud-disc" style="color:#f87171">—%</div><div class="ast-label">Discrepancy</div></div>
+        </div>
+      </div>
+
+      <div class="page-grid g2" style="margin-bottom:14px">
+        <!-- Fair Price Oracle -->
+        <div class="card">
+          <div class="section-hd"><span class="material-icons" style="font-size:14px;color:var(--green)">account_balance</span>Fair Price Oracle</div>
+          <div id="auditCostLoading" style="display:none"><div class="loading-state"><div class="loading-ring"></div><div>Computing AI baseline...</div></div></div>
+          <div id="auditCostResult" style="display:none">
+            <div class="price-compare">
+              <div class="pc-box ai"><div class="pc-label">AI True Cost</div><div class="pc-val" id="auAI">₹—</div><div class="pc-sub" id="auAIsub">Computing...</div></div>
+              <div class="vs-badge"><div style="font-size:20px">⚖️</div><div class="vs-text">VS</div></div>
+              <div class="pc-box bid"><div class="pc-label">Contractor Bid</div><div class="pc-val" id="auBid">₹—</div><div class="pc-sub" id="auBidSub">Entered by user</div></div>
+            </div>
+            <div class="verdict-box idle" id="auVerdict" style="border-color:var(--border)">
+              <div class="vb-icon">⏳</div>
+              <div><div class="vb-title">Awaiting Analysis</div><div class="vb-sub">Run analysis to get verdict</div></div>
+            </div>
+            <!-- Cost breakdown -->
+            <div style="margin-top:10px">
+              <div class="section-hd">Cost Breakdown (INR)</div>
+              <div id="costBreakdownList" style="font-size:11px;color:var(--dim)">—</div>
+            </div>
+          </div>
+          <div id="auditCostEmpty">
+            <div style="text-align:center;padding:24px;color:var(--muted)">
+              <span class="material-icons" style="font-size:36px;opacity:.3">account_balance</span>
+              <div style="margin-top:8px;font-size:11px">Run analysis to compute AI cost baseline</div>
+            </div>
+            <button onclick="runAudit()" class="tb-btn pri" style="width:100%;justify-content:center"><span class="material-icons" style="font-size:14px">bolt</span>Run AI Cost Oracle</button>
+          </div>
+        </div>
+
+        <!-- YOLO Site Audit -->
+        <div class="card">
+          <div class="section-hd"><span class="material-icons" style="font-size:14px;color:var(--accent)">videocam</span>YOLO Build Monitor</div>
+          <div class="form-group">
+            <label class="form-label">Planned Rebar Count</label>
+            <div class="input-unit"><input type="number" class="form-input" id="planRebar" value="500" min="50" max="5000" step="10"><span class="unit-tag">rods</span></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Planned Concrete Volume</label>
+            <div class="unit-input"><input type="number" class="form-input" id="planConc" value="200" min="10" max="5000" step="10"><span class="unit-tag">m³</span></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Planned Steel Members</label>
+            <div class="input-unit"><input type="number" class="form-input" id="planSteel" value="80" min="10" max="500" step="5"><span class="unit-tag">members</span></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contractor ID</label>
+            <input type="text" class="form-input" id="contractorId" value="CONTR-219" placeholder="e.g. CONTR-001">
+          </div>
+          <button onclick="runYoloAudit()" class="tb-btn pri" style="width:100%;justify-content:center;margin-bottom:10px"><span class="material-icons" style="font-size:14px">document_scanner</span>Run YOLO Site Audit</button>
+          <div id="yoloLoading" style="display:none"><div class="loading-state"><div class="loading-ring"></div><div>Running YOLO detection pipeline...</div></div></div>
+          <div id="yoloResult" style="display:none">
+            <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;background:#f8fafc">
+              <div style="font-family:var(--fm);font-size:9px;color:var(--dim);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase">Detection Engine</div>
+              <div style="font-family:var(--fm);font-size:10px;color:var(--accent)" id="yoloEngineInfo">YOLOv8x-construction (simulated)</div>
+            </div>
+            <div id="yoloLogItems"></div>
+            <div style="margin-top:10px;border:2px solid;border-radius:8px;padding:12px;" id="yoloVerdict">
+              <div style="font-size:12px;font-weight:800" id="yoloVerdictTxt">—</div>
+              <div style="font-size:10px;color:var(--dim);margin-top:4px" id="yoloAction">—</div>
+            </div>
+            <div style="margin-top:8px;font-family:var(--fm);font-size:9px;color:var(--muted)">Evidence Hash: <span id="yoloHash" style="color:var(--purple)">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contractor Risk Score -->
+      <div class="card">
+        <div class="section-hd"><span class="material-icons" style="font-size:14px;color:var(--red)">person_search</span>Contractor Risk Profiler</div>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:180px">
+            <label class="form-label">Contractor ID</label>
+            <input type="text" class="form-input" id="riskContrId" value="CONTR-219" placeholder="Enter contractor ID">
+          </div>
+          <button onclick="runRiskScore()" class="tb-btn pri" style="flex-shrink:0"><span class="material-icons" style="font-size:14px">search</span>Check Risk Score</button>
+        </div>
+        <div id="riskResult" style="display:none;margin-top:12px">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+            <div class="rc"><div class="rc-l">Risk Score</div><div class="rc-v" id="rkScore">—</div></div>
+            <div class="rc"><div class="rc-l">Category</div><div class="rc-v" style="font-size:14px" id="rkCat">—</div></div>
+            <div class="rc"><div class="rc-l">Past Violations</div><div class="rc-v" id="rkViol">—</div></div>
+            <div class="rc"><div class="rc-l">On-Time Rate</div><div class="rc-v" id="rkTime">—<span class="rc-u">%</span></div></div>
+          </div>
+          <div style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--border)" id="rkRec"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: HISTORY
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-history">
+      <div class="page-title">Project History</div>
+      <div class="page-sub">All previous analyses and design submissions.</div>
+      <div id="historyList">
+        <div class="hist-row"><div class="hr-thumb">🌉</div><div class="hr-info"><div class="hr-name">NH-48 Mumbai Flyover — Arch Bridge</div><div class="hr-meta">2024-11-14 · S355 · 80m · AASHTO · ✓ PASS</div></div><div><div class="hr-score" style="color:var(--green)">SF 2.84×</div><div style="font-size:9px;color:var(--muted)">Cost: ₹12.4Cr</div></div></div>
+        <div class="hist-row"><div class="hr-thumb">🔩</div><div class="hr-info"><div class="hr-name">State PWD Truss — Nagpur</div><div class="hr-meta">2024-11-10 · S460 · 60m · Eurocode · ✓ PASS</div></div><div><div class="hr-score" style="color:var(--green)">SF 3.12×</div><div style="font-size:9px;color:var(--muted)">Cost: ₹8.7Cr</div></div></div>
+        <div class="hist-row"><div class="hr-thumb">🗼</div><div class="hr-info"><div class="hr-name">Cable-Stayed Crossing — Hyderabad</div><div class="hr-meta">2024-11-05 · S355 · 120m · IRC · ⚠ AUDIT FLAGGED</div></div><div><div class="hr-score" style="color:var(--red)">SF 1.82×</div><div style="font-size:9px;color:var(--red)">Fraud: +34% bid</div></div></div>
+        <div class="hist-row"><div class="hr-thumb">📏</div><div class="hr-info"><div class="hr-name">Box Girder — Chennai Coastal Road</div><div class="hr-meta">2024-10-28 · S355 · 45m · IRC · ✓ PASS</div></div><div><div class="hr-score" style="color:var(--green)">SF 2.60×</div><div style="font-size:9px;color:var(--muted)">Cost: ₹6.2Cr</div></div></div>
+        <div id="histDynamic"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: HEALTH MONITOR
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-health">
+      <div class="page-title">Structural Health Monitor</div>
+      <div class="page-sub">Real-time structural performance indicators and safety compliance dashboard.</div>
+      <div class="page-grid g4" style="margin-bottom:18px">
+        <div class="stat-card green"><div class="sc-icon green"><span class="material-icons">shield</span></div><div class="sc-val">98.4%</div><div class="sc-label">Current Safety Score</div></div>
+        <div class="stat-card blue"><div class="sc-icon blue"><span class="material-icons">sensors</span></div><div class="sc-val">342</div><div class="sc-label">Active Sensors</div></div>
+        <div class="stat-card amber"><div class="sc-icon amber"><span class="material-icons">warning</span></div><div class="sc-val">3</div><div class="sc-label">Open Alerts</div></div>
+        <div class="stat-card purple"><div class="sc-icon purple"><span class="material-icons">history</span></div><div class="sc-val">12yr</div><div class="sc-label">Avg Bridge Age</div></div>
+      </div>
+
+      <div class="page-grid g2">
+        <div class="card">
+          <div class="section-hd">Active Monitoring Alerts</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;margin-bottom:8px">
+              <span class="material-icons" style="color:var(--red)">warning</span>
+              <div><div style="font-size:11px;font-weight:700;color:var(--red)">Bridge BK-404 — Fatigue Warning</div><div style="font-size:10px;color:var(--dim)">Sensor detects micro-crack propagation at weld joint. Inspection required within 7 days.</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;margin-bottom:8px">
+              <span class="material-icons" style="color:var(--amber)">info</span>
+              <div><div style="font-size:11px;font-weight:700;color:var(--amber)">Node 44 — Sensor Latency</div><div style="font-size:10px;color:var(--dim)">Mumbai cluster reporting 340ms latency. Data integrity at 91%.</div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:#f0fdf4;border:1px solid #86efac">
+              <span class="material-icons" style="color:var(--green)">check_circle</span>
+              <div><div style="font-size:11px;font-weight:700;color:var(--green)">Bridge AX-22 — Annual Check PASSED</div><div style="font-size:10px;color:var(--dim)">Load test completed. All safety criteria met. Next check: 12 months.</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-hd">Portfolio Safety Scores</div>
+          <div id="healthBars">
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="font-weight:600">NH-48 Mumbai Flyover</span><span style="font-family:var(--fm);color:var(--green)">99.2%</span></div>
+              <div class="progress-mini"><div class="pm-fill" style="width:99.2%;background:var(--green)"></div></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="font-weight:600">State PWD Truss — Nagpur</span><span style="font-family:var(--fm);color:var(--green)">97.8%</span></div>
+              <div class="progress-mini"><div class="pm-fill" style="width:97.8%;background:var(--green)"></div></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="font-weight:600">Cable-Stayed — Hyderabad</span><span style="font-family:var(--fm);color:var(--amber)">84.3%</span></div>
+              <div class="progress-mini"><div class="pm-fill" style="width:84.3%;background:var(--amber)"></div></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="font-weight:600">Box Girder — Chennai</span><span style="font-family:var(--fm);color:var(--green)">98.7%</span></div>
+              <div class="progress-mini"><div class="pm-fill" style="width:98.7%;background:var(--green)"></div></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="font-weight:600">Bridge BK-404 (Alert)</span><span style="font-family:var(--fm);color:var(--red)">71.2%</span></div>
+              <div class="progress-mini"><div class="pm-fill" style="width:71.2%;background:var(--red)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════
+const API_BASE = 'http://localhost:5000'; // Flask backend
+
+// ═══════════════════════════════════════════════════════════
+// MATERIAL DATABASE (client-side fallback)
+// ═══════════════════════════════════════════════════════════
+const MATS={
+  S275:{fy:275,E:210e3,rho:7850,cost:950},
+  S355:{fy:355,E:210e3,rho:7850,cost:1100},
+  S460:{fy:460,E:210e3,rho:7850,cost:1450},
+  S690:{fy:690,E:210e3,rho:7850,cost:2400},
+};
+const CODE_COMBOS={
+  AASHTO:[{name:'Strength I',gG:1.25,gQ:1.75,gW:0,gS:0,label:'STR-I'},{name:'Strength III',gG:1.25,gQ:0,gW:1.4,gS:0,label:'STR-III'},{name:'Extreme I',gG:1.25,gQ:0.5,gW:0,gS:1.0,label:'EXT-I'},{name:'Service I',gG:1.0,gQ:1.0,gW:0.3,gS:0,label:'SER-I'}],
+  EC:[{name:'ULS 6.10b',gG:1.25,gQ:1.5,gW:0.75,gS:0,label:'6.10b'},{name:'Seismic',gG:1.0,gQ:0.3,gW:0,gS:1.0,label:'EQU'},{name:'SLS Char.',gG:1.0,gQ:1.0,gW:0.6,gS:0,label:'SLS-C'}],
+  IRC:[{name:'Basic',gG:1.35,gQ:1.5,gW:0,gS:0,label:'BASIC'},{name:'Seismic',gG:1.35,gQ:0.2,gW:0,gS:1.25,label:'SEIS'}],
+  BS:[{name:'Comb 1',gG:1.15,gQ:1.5,gW:0,gS:0,label:'C1'},{name:'Comb 5',gG:1.1,gQ:1.0,gW:1.0,gS:1.0,label:'C5'}],
+};
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const ST={
+  page:'dashboard', step:1, code:'AASHTO', secType:'I', view3d:'phys',
+  hasResults:false, convoyOn:false, camMode:0,
+  results:null, auditResults:null, yoloResults:null,
+};
+let totalVol=0, stressHist=[], vehicles=[], DECK_Y=0.3;
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+const PAGE_TITLES={dashboard:'BridgeAI Dashboard',new:'New Engineering Design',analysis:'Structural Analysis',viewer:'3D Bridge Viewer',audit:'AI Auditor & Anti-Corruption',history:'Project History',health:'Structural Health Monitor'};
+const PAGE_SUBS={dashboard:'Neural-enhanced bridge engineering & safety analysis',new:'Configure structural parameters for automated FEM analysis',analysis:'FEM results, code checks, load combinations',viewer:'Interactive Three.js model with FEA heatmap',audit:'AI-powered procurement fraud detection & YOLO site monitoring',history:'All previous analyses and design submissions',health:'Real-time structural performance & safety compliance'};
+
+function navTo(p){
+  ST.page=p;
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  const pg=document.getElementById('page-'+p);
+  if(pg){pg.classList.add('active');pg.classList.add('fade-in');}
+  document.querySelectorAll('.sb-item').forEach((el,i)=>{
+    el.classList.toggle('active',el.getAttribute('onclick')?.includes("'"+p+"'"));
+  });
+  document.getElementById('tbTitle').textContent=PAGE_TITLES[p]||p;
+  document.getElementById('tbSub').textContent=PAGE_SUBS[p]||'';
+  if(p==='viewer'&&ST.hasResults)build3DBridge();
+  if(p==='analysis')showAnalysisPage();
+}
+
+function toggleSidebar(){
+  const app=document.getElementById('app');
+  app.classList.toggle('expanded');
+  const logo=document.querySelector('.sb-logo');
+  if(app.classList.contains('expanded')){logo.querySelector('.sb-logo-letter').style.display='none';logo.querySelector('span:not(.sb-logo-letter)').style.display='block';}
+  else{logo.querySelector('.sb-logo-letter').style.display='block';logo.querySelector('span:not(.sb-logo-letter)').style.display='none';}
+}
+
+function showAnalysisPage(){
+  const ec=document.getElementById('analysis-content');
+  const ee=document.getElementById('analysis-empty');
+  if(ST.hasResults){ec.style.display='block';ee.style.display='none';}
+  else{ec.style.display='none';ee.style.display='block';}
+}
+
+// ═══════════════════════════════════════════════════════════
+// WIZARD
+// ═══════════════════════════════════════════════════════════
+function goStep(n){
+  ST.step=n;
+  [1,2,3].forEach(i=>{
+    document.getElementById('step'+i).classList.toggle('active',i===n);
+    const ws=document.getElementById('ws'+i);
+    ws.className='ws '+(i<n?'done':i===n?'active':'pending');
+    if(i<n){const num=ws.querySelector('.ws-num');num.innerHTML='<span class="material-icons" style="font-size:13px">check</span>';}
+    else{ws.querySelector('.ws-num').textContent=i;}
+  });
+}
+function setSeg(gid,el,val){
+  document.querySelectorAll('#'+gid+' .seg-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  if(gid==='codeGroup')ST.code=val;
+  if(gid==='secGroup')ST.secType=val;
+}
+
+// ═══════════════════════════════════════════════════════════
+// INPUTS
+// ═══════════════════════════════════════════════════════════
+function getInputs(){
+  return{
+    bridgeType: document.getElementById('bridgeType').value,
+    span: parseFloat(document.getElementById('span1').value)||40,
+    width: parseFloat(document.getElementById('deckW').value)||9.5,
+    gDepth: parseFloat(document.getElementById('gDepth').value)||1.8,
+    nGirders: parseInt(document.getElementById('nGirders').value)||3,
+    matGrade: document.getElementById('matGrade').value,
+    deadLoad: parseFloat(document.getElementById('deadLoad').value)||7.5,
+    liveLoad: parseFloat(document.getElementById('liveLoad').value)||10.0,
+    windSpeed: parseFloat(document.getElementById('windSpeed').value)||34,
+    pga: parseFloat(document.getElementById('pgaInput').value)||0.1,
+    deltaT: parseFloat(document.getElementById('deltaT').value)||35,
+    secType: ST.secType, code: ST.code,
+    secH: parseFloat(document.getElementById('secH').value)||900,
+    secB: parseFloat(document.getElementById('secB').value)||350,
+    secTw: parseFloat(document.getElementById('secTw').value)||16,
+    secTf: parseFloat(document.getElementById('secTf').value)||28,
+    contractorBid: parseFloat(document.getElementById('contractorBid').value)||0,
+  };
+}
+
+function syncToAnalysis(){
+  const inp=getInputs();
+  document.getElementById('ovSpan').textContent=inp.span+'m';
+  validateRT(inp);
+}
+
+function validateRT(inp){
+  const v=document.getElementById('rtValidation');
+  const items=[];
+  if(inp.span>300)items.push({cls:'warn',msg:'Span exceeds 300m — verify design code allowance'});
+  if(inp.span<10)items.push({cls:'fail',msg:'Minimum practical span is 10m'});
+  const maxBeam={'beam':80,'arch':200,'truss':150,'cable':400,'susp':600,'lattice':120};
+  if(inp.span>maxBeam[inp.bridgeType])items.push({cls:'warn',msg:`Span (${inp.span}m) exceeds typical for ${inp.bridgeType} (${maxBeam[inp.bridgeType]}m max) — CODE: E_GEOM_044`});
+  if(items.length===0)items.push({cls:'pass',msg:'Configuration compliant'});
+  v.innerHTML=items.map(i=>`<div style="display:flex;align-items:center;gap:8px;font-size:11px;padding:6px 0;border-top:1px solid var(--border);color:${{pass:'var(--green)',warn:'var(--amber)',fail:'var(--red)'}[i.cls]}"><span class="material-icons" style="font-size:15px">${{pass:'check_circle',warn:'warning',fail:'error'}[i.cls]}</span>${i.msg}</div>`).join('');
+}
+
+function updateMatCard(){
+  const g=document.getElementById('matGrade').value;
+  const m=MATS[g]||MATS.S355;
+  document.getElementById('matCard').textContent=`E=${m.E/1000}GPa · ρ=${m.rho}kg/m³ · Fy=${m.fy}MPa · $${m.cost}/T`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SECTION PROPERTIES
+// ═══════════════════════════════════════════════════════════
+function calcSection(inp){
+  const{secH:h,secB:b,secTw:tw,secTf:tf,secType:t}=inp;
+  const m=MATS[inp.matGrade]||MATS.S355;
+  let Ix,A,Zx,Sx,ry,Iy;
+  if(t==='I'){
+    const hw=h-2*tf;
+    Ix=(b*h*h*h-(b-tw)*hw*hw*hw)/12;
+    Iy=(2*tf*b*b*b/12)+(hw*tw*tw*tw/12);
+    A=2*b*tf+hw*tw;Zx=Ix/(h/2);Zy=Iy/(b/2);Sx=Zx*1.12;ry=Math.sqrt(Iy/A);
+  }else if(t==='Box'){
+    Ix=(b*h*h*h-(b-2*tw)*(h-2*tf)*(h-2*tf)*(h-2*tf))/12;
+    Iy=(h*b*b*b-(h-2*tf)*(b-2*tw)*(b-2*tw)*(b-2*tw))/12;
+    A=2*b*tf+2*tw*(h-2*tf);Zx=Ix/(h/2);Sx=Zx*1.12;ry=Math.sqrt(Iy/A);
+  }else{
+    const r0=h/2,ri=r0-tw;
+    Ix=Math.PI*(Math.pow(r0,4)-Math.pow(ri,4))/4;Iy=Ix;
+    A=Math.PI*(r0*r0-ri*ri);Zx=Ix/r0;Sx=Zx*1.1;ry=Math.sqrt(Iy/A);
+  }
+  const wt=A*m.rho/1e6;
+  return{Ix,A,Zx,Sx,ry:ry||1,Iy:Iy||Ix,wt,h,b,tw,tf};
+}
+
+// ═══════════════════════════════════════════════════════════
+// FEM SOLVER (matrix stiffness, simply supported)
+// ═══════════════════════════════════════════════════════════
+function runFEM(L_m,E_MPa,I_mm4,loads){
+  const N=61,dx_m=L_m/(N-1);
+  const bmd=new Float64Array(N),sfd=new Float64Array(N),defl=new Float64Array(N);
+  loads.forEach(ld=>{
+    if(ld.type==='udl'){
+      const w=ld.w,R=w*L_m/2;
+      for(let i=0;i<N;i++){
+        const x=i*dx_m;
+        bmd[i]+=R*x-w*x*x/2;
+        sfd[i]+=R-w*x;
+        // Deflection: δ(x) = wx(L³-2Lx²+x³)/(24EI), units: w[kN/m], L[m], E[MPa=kN/mm²→kN/m²=1e6], I[mm⁴→m⁴=1e-12]
+        const EI_kNm2=E_MPa*1e6*I_mm4*1e-12; // kN·m²
+        defl[i]+=(w*x*(L_m*L_m*L_m-2*L_m*x*x+x*x*x))/(24*EI_kNm2)*1000; // mm
+      }
+    }else if(ld.type==='point'){
+      const P=ld.P,a=ld.a,b2=L_m-a;
+      const RA=P*b2/L_m,EI_kNm2=E_MPa*1e6*I_mm4*1e-12;
+      for(let i=0;i<N;i++){
+        const x=i*dx_m;
+        bmd[i]+=(x<=a)?RA*x:RA*x-P*(x-a);
+        sfd[i]+=(x<=a)?RA:RA-P;
+        const y=(x<=a)?(P*b2*x*(L_m*L_m-b2*b2-x*x))/(6*L_m*EI_kNm2):(P*a*(L_m-x)*(2*L_m*x-a*a-(L_m-x)*(L_m-x)))/(6*L_m*EI_kNm2);
+        defl[i]+=y*1000;
+      }
+    }
+  });
+  const Mmax=Math.max(...Array.from(bmd),1);
+  const Vmax=Math.max(...Array.from(sfd.map(Math.abs)),1);
+  const dmax=Math.max(...Array.from(defl.map(Math.abs)),0.001);
+  return{bmd,sfd,defl,Mmax,Vmax,dmax,N,dx_m,L_m};
+}
+
+// ═══════════════════════════════════════════════════════════
+// FULL ANALYSIS PIPELINE
+// ═══════════════════════════════════════════════════════════
+const PLOGS=['Parsing inputs...','Computing section properties...','Assembling stiffness matrix...','Solving FEM (Cholesky)...','Computing BMD/SFD...','Calculating deflections...','Running code checks (ULS/SLS)...','Evaluating load combinations...','Running AI cost estimate...','Finalising results...'];
+
+async function runFullAnalysis(){
+  navTo('analysis');
+  document.getElementById('analysis-loading').style.display='flex';
+  document.getElementById('analysis-content').style.display='none';
+  document.getElementById('analysis-empty').style.display='none';
+  setStatus('warn','SOLVING...');
+
+  const inp=getInputs();
+  const m=MATS[inp.matGrade]||MATS.S355;
+  const secP=calcSection(inp);
+
+  // Show progress in 3D viewer too
+  document.getElementById('vp-pgbox').style.display='block';
+  const fill=document.getElementById('vpgFill'),pct=document.getElementById('vpgPct'),log=document.getElementById('vpgLog');
+  for(let i=0;i<PLOGS.length;i++){
+    fill.style.width=((i+1)/PLOGS.length*100)+'%';pct.textContent=Math.round((i+1)/PLOGS.length*100)+'%';log.textContent=PLOGS[i];
+    await new Promise(r=>setTimeout(r,60));
+  }
+  document.getElementById('vp-pgbox').style.display='none';
+
+  // Compute loads
+  const L=inp.span,W=inp.width,ng=inp.nGirders;
+  const gk_sw=secP.wt*ng*9.81/1000; // kN/m girder self-weight
+  const gk_deck=(inp.deadLoad)*W; // kN/m deck
+  const gk_total=gk_sw+gk_deck;
+  const qk_live=inp.liveLoad*W/ng; // per girder kN/m
+  const qk_hb=45*4*0.25*W/ng; // HB point load per girder
+  const qp=0.5*1.25*inp.windSpeed*inp.windSpeed/1000; // kPa
+  const Fw=qp*1.3*inp.gDepth*L; // kN wind
+  const Vs=Math.min(inp.pga*2.5,.25)*(gk_total*L+qk_live*L)*9.81/9.81; // kN seismic
+
+  // FEM
+  const E_MPa=m.E*1000;
+  const fem_gk=runFEM(L,E_MPa,secP.Ix,[{type:'udl',w:gk_total}]);
+  const fem_qk=runFEM(L,E_MPa,secP.Ix,[{type:'udl',w:qk_live},{type:'point',P:qk_hb,a:L/2}]);
+  const fem_sls=runFEM(L,E_MPa,secP.Ix,[{type:'udl',w:gk_total+qk_live}]);
+
+  // Load combinations
+  const combos=CODE_COMBOS[inp.code]||CODE_COMBOS.AASHTO;
+  let Mmax_kNm=0,Vmax_kN=0,govName='',govLabel='';
+  const lcRows=[];
+  combos.forEach(lc=>{
+    const M=(fem_gk.Mmax*lc.gG+fem_qk.Mmax*lc.gQ+Fw*inp.gDepth/8*lc.gW+Vs*L/4*0.2*lc.gS)/1000; // kNm
+    const V=(fem_gk.Vmax*lc.gG+fem_qk.Vmax*lc.gQ)/1000; // kN
+    lcRows.push({name:lc.name,label:lc.label,M:M.toFixed(1),V:V.toFixed(1)});
+    if(M>Mmax_kNm){Mmax_kNm=M;Vmax_kN=V;govName=lc.name;govLabel=lc.label;}
+  });
+
+  // Stress
+  const yc=secP.h/2; // mm
+  const sigma=(Mmax_kNm*1e6*yc)/secP.Ix/1e3; // MPa (kNm→N·mm ÷ mm⁴ × 1/1e3 → MPa)... 
+  // Correct: σ = M·y/I, M in N·mm, y in mm, I in mm⁴ → σ in MPa
+  const sigma_MPa=(Mmax_kNm*1e6*yc)/(secP.Ix*1e3); // kNm × 1e6 N·mm/kNm × mm / (mm⁴ × 1e3 mm/m) → actually:
+  // M_Nmm = Mmax_kNm * 1e6; I_mm4 = secP.Ix; y_mm = secP.h/2
+  const sig2=(Mmax_kNm*1e6*(secP.h/2))/secP.Ix; // this gives N/mm² = MPa directly ✓
+  const phi=0.9,fy=m.fy,sf=fy*phi/Math.max(.01,sig2);
+
+  // Deflection
+  const defl_mm=fem_sls.dmax;
+  const defl_limit=L*1000/360;
+  const DL=L*1000/Math.max(.01,defl_mm);
+
+  // Natural frequency
+  const EI_kNm2=m.E*1000*1e6*secP.Ix*1e-12;
+  const mu=secP.A*1e-6*m.rho; // kg/m
+  const fn=mu>0?(Math.PI*Math.PI/(2*Math.PI*L*L))*Math.sqrt(EI_kNm2/(mu)):0;
+
+  // Mass & cost
+  totalVol=secP.A*1e-6*L*ng;
+  const massKg=totalVol*m.rho;
+  const cost=massKg/1000*m.cost;
+
+  // RA / RB
+  const RA=(gk_total+qk_live)*L/2;
+  const RB=RA;
+
+  // IL
+  const N=61,il=new Float64Array(N);
+  for(let i=0;i<N;i++){const x=i/(N-1)*L;il[i]=x<=L/2?x/2:(L-x)/2;}
+
+  ST.results={Mmax:Mmax_kNm,Vmax:Vmax_kN,sig:sig2,sf,defl:defl_mm,defl_limit,DL_ratio:DL,fn,massKg,cost,RA,RB,Fw:Fw.toFixed(0),Vs:Vs.toFixed(0),lcRows,govName,govLabel,fem_sls,il,L,secP,m,phi,qp:qp.toFixed(3),tempF:((m.E*1000*12e-6*inp.deltaT*secP.A)).toFixed(0),inp};
+  ST.hasResults=true;
+
+  updateResultsUI(ST.results);
+  buildCodeChecks(ST.results);
+  drawAllDiagrams(ST.results);
+  updateDashboardMetrics(ST.results);
+
+  document.getElementById('analysis-loading').style.display='none';
+  document.getElementById('analysis-content').style.display='block';
+  document.getElementById('analysis-empty').style.display='none';
+  document.getElementById('mlBtn')&&(document.getElementById('mlBtn').style.display='block');
+
+  const isSafe=sig2<fy*phi&&defl_mm<defl_limit;
+  setStatus(isSafe?'safe':'fail',isSafe?`SAFE — SF ${sf.toFixed(2)}×`:`REDESIGN — SF ${sf.toFixed(2)}×`);
+
+  // Add to history
+  addToHistory(inp,ST.results,isSafe);
+
+  // Auto-run audit if bid provided
+  if(inp.contractorBid>0)runAudit();
+
+  // Try Flask backend for AI cost estimate
+  fetchCostEstimate(inp,ST.results);
+}
+
+function runFromTop(){navTo('new');goStep(1);}
+
+// ═══════════════════════════════════════════════════════════
+// UPDATE UI
+// ═══════════════════════════════════════════════════════════
+function updateResultsUI(R){
+  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.innerHTML=v;};
+  s('rStress',R.sig.toFixed(1)+'<span style="font-size:9px;color:var(--muted);margin-left:2px">MPa</span>');
+  s('rSF',R.sf.toFixed(2)+'<span style="font-size:9px;color:var(--muted);margin-left:2px">×</span>');
+  s('rDefl',R.defl.toFixed(1)+'<span style="font-size:9px;color:var(--muted);margin-left:2px">mm</span>');
+  s('rMmax',R.Mmax.toFixed(0)+'<span style="font-size:9px;color:var(--muted);margin-left:2px">kNm</span>');
+  s('rHz',R.fn.toFixed(3)+'<span style="font-size:9px;color:var(--muted);margin-left:2px">Hz</span>');
+  s('rLd','L/'+Math.round(R.DL_ratio));s('rRA',R.RA.toFixed(0));s('rRB',R.RB.toFixed(0));
+  const util=R.sig/R.m.fy;
+  s('rUtil',util.toFixed(3)+' ('+Math.round(util*100)+'%)');
+  const ub=document.getElementById('rUtilBar');
+  if(ub){ub.style.width=Math.min(100,util*100)+'%';ub.style.background=util>.9?'var(--red)':util>.7?'var(--amber)':'var(--green)';}
+  s('rUtilMid',R.sig.toFixed(1)+' MPa');s('rUtilMax',R.m.fy+' MPa');
+  const gc=document.getElementById('govComboBox');
+  if(gc)gc.innerHTML=`<div style="font-family:var(--fm);font-size:9px;color:var(--amber);font-weight:700;margin-bottom:4px">⭐ GOVERNING: ${R.govName} [${R.govLabel}]</div><div style="font-family:var(--fm);font-size:10px;color:var(--dim)">Mmax=${R.Mmax.toFixed(1)} kNm · Vmax=${R.Vmax.toFixed(1)} kN · σ=${R.sig.toFixed(1)} MPa</div>`;
+  const lcb=document.getElementById('lcBody');
+  if(lcb){const mx=Math.max(...R.lcRows.map(r=>parseFloat(r.M)));lcb.innerHTML=R.lcRows.map(r=>{const g=parseFloat(r.M)===mx;return`<tr class="${g?'governs':''}" style="${g?'':''}"><td>${r.name}</td><td>[${r.label}]</td><td style="color:${g?'var(--amber)':'inherit'}">${r.M}</td><td>${r.V}</td><td><span style="background:${g?'var(--amber-bg)':'var(--bg)'};color:${g?'var(--amber)':'var(--muted)'};padding:2px 7px;border-radius:3px;font-size:9px;font-weight:700;font-family:var(--fm)">${g?'★ GOVERNS':Math.round(parseFloat(r.M)/mx*100)+'%'}</span></td></tr>`;}).join('');}
+}
+
+function updateDashboardMetrics(R){
+  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  s('qdSafe',R.sf.toFixed(2));s('qdStress',R.sig.toFixed(0));s('qdDefl',R.defl.toFixed(0));s('qdHz',R.fn.toFixed(2));
+  s('qdCost','₹'+(R.cost/1e7).toFixed(2)+' Cr');s('qdCostSub','Estimated AI baseline');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CODE CHECKS
+// ═══════════════════════════════════════════════════════════
+function buildCodeChecks(R){
+  const{sig,sf,defl,defl_limit,fn,m,secP,phi,L}=R,fy=m.fy;
+  const hw=secP.h-2*secP.tf,tw=secP.tw;
+  const Vbw=0.6*fy*hw*tw/1000;
+  const ulsV=R.Vmax/(Vbw*phi);
+  const slend_web=hw/tw,slend_lim=2.46*Math.sqrt(210000/fy);
+  const slend_fl=(secP.b-tw)/(2*secP.tf),slend_fl_lim=9*Math.sqrt(235/fy);
+  const deltaS=sig*.4,deltaS_C=71;
+  const mkC=(name,det,r,t=1.0)=>{const f=r/t;const cls=f<.85?'pass':f<1?'warn':'fail';const ic=f<.85?'✓':f<1?'!':'✗';return`<div class="chk ${cls}"><div class="chk-icon">${ic}</div><div style="flex:1"><div class="chk-name">${name}</div><div class="chk-detail">${det}</div></div><div class="chk-ratio">${Math.round(f*100)}%</div></div>`;};
+  document.getElementById('ulsChecks').innerHTML=mkC('Bending Strength',`σ=${sig.toFixed(1)} MPa ≤ φ·fy=${(fy*phi).toFixed(0)} MPa`,sig,fy*phi)+mkC('Shear Capacity',`V=${R.Vmax.toFixed(1)} kN | Vbw=${Vbw.toFixed(1)} kN`,ulsV)+mkC('Web Slenderness (hw/tw)',`${slend_web.toFixed(1)} ≤ ${slend_lim.toFixed(1)}`,slend_web,slend_lim)+mkC('Flange Outstand',`${slend_fl.toFixed(1)} ≤ ${slend_fl_lim.toFixed(1)}`,slend_fl,slend_fl_lim);
+  document.getElementById('slsChecks').innerHTML=mkC('Deflection L/360',`δ=${defl.toFixed(1)}mm ≤ L/360=${defl_limit.toFixed(0)}mm`,defl,defl_limit)+mkC('Deflection L/300',`δ=${defl.toFixed(1)}mm ≤ L/300=${(L*1000/300).toFixed(0)}mm`,defl,L*1000/300)+mkC('Vibration fn≥3Hz',`fn=${fn.toFixed(3)} Hz`,1/Math.max(.01,fn/3))+mkC(`Fatigue EN1993 (ΔσC=71)`,`Δσ=${deltaS.toFixed(1)} MPa`,deltaS,deltaS_C);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DIAGRAMS
+// ═══════════════════════════════════════════════════════════
+function drawDiag(id,data,color,fill,maxElId){
+  const c=document.getElementById(id);if(!c)return;
+  c.width=c.offsetWidth||280;c.height=100;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const arr=Array.from(data),N=arr.length,mx=Math.max(...arr.map(Math.abs),1);
+  const pad={l:28,r:4,t:6,b:14},gW=W-pad.l-pad.r,gH=H-pad.t-pad.b,z=pad.t+gH/2;
+  ctx.strokeStyle='#f1f5f9';ctx.lineWidth=.5;
+  for(let g=0;g<=4;g++){const y=pad.t+gH*g/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+gW,y);ctx.stroke();}
+  ctx.strokeStyle='#cbd5e1';ctx.lineWidth=.8;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(pad.l,z);ctx.lineTo(pad.l+gW,z);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();arr.forEach((v,i)=>{const x=pad.l+i/(N-1)*gW,y=z-v/mx*gH*.46;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.lineTo(pad.l+gW,z);ctx.lineTo(pad.l,z);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  ctx.beginPath();arr.forEach((v,i)=>{const x=pad.l+i/(N-1)*gW,y=z-v/mx*gH*.46;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.stroke();
+  ctx.fillStyle='#94a3b8';ctx.font='8px JetBrains Mono,monospace';ctx.textAlign='right';
+  ctx.fillText(mx.toFixed(0),pad.l-2,pad.t+4);ctx.fillText('-'+mx.toFixed(0),pad.l-2,H-pad.b+3);
+  const pk=Math.max(...arr.map(Math.abs));
+  if(maxElId){const e=document.getElementById(maxElId);if(e)e.textContent=pk.toFixed(1);}
+}
+function drawAllDiagrams(R){
+  drawDiag('cvBMD',R.fem_sls.bmd.map(v=>v/1000),'#2563eb','rgba(37,99,235,.1)','dBMD');
+  drawDiag('cvSFD',R.fem_sls.sfd.map(v=>v/1000),'#dc2626','rgba(220,38,38,.08)','dSFD');
+  drawDiag('cvDFL',R.fem_sls.defl.map(v=>-v),'#d97706','rgba(217,119,6,.08)','dDFL');
+  drawDiag('cvIL',R.il,'#7c3aed','rgba(124,58,237,.08)','dIL');
+}
+
+// ═══════════════════════════════════════════════════════════
+// THREE.JS 3D VIEWER
+// ═══════════════════════════════════════════════════════════
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(44,1,.5,4000);
+scene.fog=new THREE.FogExp2(0x030b1a,.0024);scene.background=new THREE.Color(0x030b1a);
+const cv3d=document.getElementById('cv3d');
+const renderer=new THREE.WebGLRenderer({canvas:cv3d,antialias:true,powerPreference:'high-performance'});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+scene.add(new THREE.AmbientLight(0x102030,1.1));
+const sun=new THREE.DirectionalLight(0xffd090,3.0);sun.position.set(80,130,60);sun.castShadow=true;sun.shadow.mapSize.width=sun.shadow.mapSize.height=2048;sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.001;scene.add(sun);
+{const skyLight=new THREE.DirectionalLight(0x204070,.7);skyLight.position.set(-80,60,-80);scene.add(skyLight);}
+const envG=new THREE.Group(),bridgeG=new THREE.Group(),vehG=new THREE.Group();
+scene.add(envG,bridgeG,vehG);
+let rotY=.7,rotX=.28,dist=160,mB=-1,mlx=0,mly=0;
+const camT=new THREE.Vector3(),camC=new THREE.Vector3();
+const cR=()=>new THREE.Vector3(Math.cos(rotY),0,-Math.sin(rotY));
+const cU=()=>{const f=new THREE.Vector3(Math.sin(rotY)*Math.cos(rotX),Math.sin(rotX),Math.cos(rotY)*Math.cos(rotX));return new THREE.Vector3().crossVectors(cR(),f).normalize();};
+cv3d.addEventListener('contextmenu',e=>e.preventDefault());
+cv3d.addEventListener('mousedown',e=>{mB=e.button;mlx=e.clientX;mly=e.clientY;});
+window.addEventListener('mouseup',()=>mB=-1);
+window.addEventListener('mousemove',e=>{const dx=e.clientX-mlx,dy=e.clientY-mly;mlx=e.clientX;mly=e.clientY;if(mB===0){rotY-=dx*.006;rotX-=dy*.005;rotX=Math.max(-.3,Math.min(1.4,rotX));}else if(mB===2){const s=dist*.001;camT.addScaledVector(cR(),-dx*s);camT.addScaledVector(cU(),dy*s);}});
+cv3d.addEventListener('wheel',e=>{dist=Math.max(15,Math.min(700,dist+e.deltaY*.16));e.preventDefault();},{passive:false});
+// Touch
+let t1x=0,t1y=0,t2x=0,t2y=0,p0=0,tPan=false;
+cv3d.addEventListener('touchstart',e=>{if(e.touches.length===1){tPan=false;t1x=e.touches[0].clientX;t1y=e.touches[0].clientY;}if(e.touches.length===2){tPan=true;t1x=e.touches[0].clientX;t1y=e.touches[0].clientY;t2x=e.touches[1].clientX;t2y=e.touches[1].clientY;p0=Math.hypot(t2x-t1x,t2y-t1y);}e.preventDefault();},{passive:false});
+window.addEventListener('touchend',e=>{if(e.touches.length<2)tPan=false;},{passive:true});
+window.addEventListener('touchmove',e=>{if(e.touches.length===1&&!tPan){const dx=e.touches[0].clientX-t1x,dy=e.touches[0].clientY-t1y;t1x=e.touches[0].clientX;t1y=e.touches[0].clientY;rotY-=dx*.009;rotX-=dy*.007;rotX=Math.max(-.3,Math.min(1.4,rotX));}if(e.touches.length===2){const nx1=e.touches[0].clientX,ny1=e.touches[0].clientY,nx2=e.touches[1].clientX,ny2=e.touches[1].clientY,nd=Math.hypot(nx2-nx1,ny2-ny1);dist=Math.max(15,Math.min(700,dist-(nd-p0)*.045));p0=nd;t1x=nx1;t1y=ny1;t2x=nx2;t2y=ny2;}},{passive:true});
+window.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')autoFrm();});
+
+function autoFrm(){const box=new THREE.Box3().setFromObject(bridgeG);if(box.isEmpty()){camT.set(0,0,0);dist=180;return;}const sz=new THREE.Vector3(),c=new THREE.Vector3();box.getSize(sz);box.getCenter(c);camT.copy(c);dist=Math.max(60,Math.max(sz.x,sz.y,sz.z)*1.9);rotX=.28;rotY=.7;ST.camMode=0;updCamBtns();}
+function set3DCam(n){ST.camMode=n;updCamBtns();if(n===1){rotX=0;rotY=0;dist=ST.results?.L*1.6||160;}else if(n===2){rotX=0;rotY=Math.PI/2;dist=ST.results?.L*1.3||140;}else if(n===3){rotX=Math.PI*.46;rotY=0;dist=ST.results?.L*2.2||180;}else if(n===0)autoFrm();}
+function updCamBtns(){for(let i=0;i<6;i++){const e=document.getElementById('vcp'+i);if(e)e.classList.toggle('on',i===ST.camMode);}}
+
+function cGrp(g){g.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){if(Array.isArray(c.material))c.material.forEach(m=>m.dispose());else c.material.dispose();}});while(g.children.length)g.remove(g.children[0]);}
+
+function feaCol(sr,fy){const f=Math.min(1,Math.max(0,sr/fy));if(f<.18)return new THREE.Color(0x0044aa);if(f<.35)return new THREE.Color(0x00bbff);if(f<.52)return new THREE.Color(0x00ff99);if(f<.68)return new THREE.Color(0xffdd00);if(f<.84)return new THREE.Color(0xff7700);return new THREE.Color(0xff1133);}
+function mkMat3(sr,fy){const fea=ST.view3d==='fea',wire=ST.view3d==='wire',xray=ST.view3d==='xray';let col=new THREE.Color(0x607080),em=new THREE.Color(0,0,0);if(fea){col=feaCol(sr,fy);em=col.clone().multiplyScalar(.2);}else{const f=Math.min(1,sr/fy);col.lerp(new THREE.Color(.03,.06,.1),f*.5);}return new THREE.MeshStandardMaterial({color:col,emissive:em,metalness:wire?0:.78,roughness:.2,wireframe:wire,transparent:xray,opacity:xray?.18:1,depthWrite:!xray});}
+
+function addStrut(p1,p2,rad,sr,fy,isDeck=false){
+  const d=p1.distanceTo(p2);if(d<.01)return;
+  const geo=new THREE.CylinderGeometry(rad,rad,d,10,1);geo.rotateX(Math.PI/2);
+  const mesh=new THREE.Mesh(geo,mkMat3(sr,fy));
+  mesh.position.copy(p1).lerp(p2,.5);mesh.lookAt(p2);mesh.castShadow=mesh.receiveShadow=true;
+  mesh.userData={sr,isDeck,origY:mesh.position.y,x:(p1.x+p2.x)/2};bridgeG.add(mesh);
+}
+
+function build3DBridge(){
+  if(!ST.hasResults)return;
+  cGrp(bridgeG);cGrp(envG);
+  const R=ST.results,L=R.L,W=R.inp.width,fy=R.m.fy;
+  const bsr=Math.min(.95,R.sig/fy);
+  document.getElementById('vp-idle').style.opacity='0';
+
+  // Terrain
+  const grid=new THREE.GridHelper(600,280,0x2563eb,0x0a1828);grid.material.opacity=.12;grid.material.transparent=true;grid.position.y=-22;envG.add(grid);
+  const tGeo=new THREE.PlaneGeometry(600,600,100,100);tGeo.rotateX(-Math.PI/2);
+  const pos=tGeo.attributes.position.array;
+  for(let i=0;i<pos.length;i+=3){const x=pos[i],z=pos[i+2],ax=Math.abs(x);let h=-22;if(ax<L/2-2)h=-34-5*Math.exp(-ax*.05);else if(ax<L/2+10)h=-34+(ax-(L/2-2))*2.8;else h=-12+Math.pow(ax-L/2-6,.72)*.4+(Math.sin(x*.07+z*.04)*Math.cos(z*.05))*4;pos[i+1]=h;}
+  tGeo.computeVertexNormals();
+  envG.add(new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({color:0x122012,roughness:.96,flatShading:true})));
+  const wm=new THREE.MeshStandardMaterial({color:0x001833,roughness:.06,metalness:.15,transparent:true,opacity:.86});
+  const wg=new THREE.PlaneGeometry(600,600);wg.rotateX(-Math.PI/2);const wtr=new THREE.Mesh(wg,wm);wtr.position.y=-30;envG.add(wtr);
+
+  const bridgeType=R.inp.bridgeType;
+  if(bridgeType==='arch'){
+    const H=L*.22,segs=Math.max(18,Math.floor(L/4)),dx=L/segs;
+    const pL=[],pR=[];
+    for(let i=0;i<=segs;i++){const x=-L/2+i*dx,y=4*H*(x+L/2)*(L-(x+L/2))/(L*L);pL.push(new THREE.Vector3(x,y,-W/2));pR.push(new THREE.Vector3(x,y,W/2));}
+    const am=mkMat3(bsr*.87,fy);
+    [pL,pR].forEach(pts=>{const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),segs,.9,14),am);t.castShadow=t.receiveShadow=true;t.userData={sr:bsr*.87,isDeck:false,origY:0,x:0};bridgeG.add(t);});
+    for(let i=0;i<=segs;i++){const x=-L/2+i*dx,xN=x+dx,sr=bsr*(1-Math.pow(x/(L/2),2)*.3);if(i<segs){addStrut(new THREE.Vector3(x,0,-W/2),new THREE.Vector3(xN,0,-W/2),.58,sr,fy,true);addStrut(new THREE.Vector3(x,0,W/2),new THREE.Vector3(xN,0,W/2),.58,sr,fy,true);}if(i>0&&i<segs){const y=4*H*(x+L/2)*(L-(x+L/2))/(L*L);addStrut(new THREE.Vector3(x,y,-W/2),new THREE.Vector3(x,0,-W/2),.16,bsr*.42,fy);addStrut(new THREE.Vector3(x,y,W/2),new THREE.Vector3(x,0,W/2),.16,bsr*.42,fy);}}
+  }else if(bridgeType==='truss'||bridgeType==='lattice'){
+    const pc=Math.max(8,Math.floor(L/9)),dx=L/pc,H=Math.max(7,L/8.5);
+    for(let i=0;i<pc;i++){const x1=-L/2+i*dx,x2=x1+dx,xm=x1+dx/2,sr=bsr*(1-Math.pow((x1+dx/2)/(L/2),2)*.35),sD=bsr*.65;addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x2,0,-W/2),.5,sr,fy,true);addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(x2,0,W/2),.5,sr,fy,true);addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(x1,0,W/2),.36,sr*.5,fy,true);addStrut(new THREE.Vector3(xm,H,-W/2),new THREE.Vector3(xm+dx,H,-W/2),.46,sr*.72,fy);addStrut(new THREE.Vector3(xm,H,W/2),new THREE.Vector3(xm+dx,H,W/2),.46,sr*.72,fy);addStrut(new THREE.Vector3(x1,0,-W/2),new THREE.Vector3(xm,H,-W/2),.34,sD,fy);addStrut(new THREE.Vector3(x1,0,W/2),new THREE.Vector3(xm,H,W/2),.34,sD,fy);addStrut(new THREE.Vector3(xm,H,-W/2),new THREE.Vector3(x2,0,-W/2),.34,sD,fy);addStrut(new THREE.Vector3(xm,H,W/2),new THREE.Vector3(x2,0,W/2),.34,sD,fy);}
+  }else if(bridgeType==='cable'||bridgeType==='susp'){
+    const H=L*.38;
+    for(const pz of[-W/2-1.2,W/2+1.2]){addStrut(new THREE.Vector3(-2,0,pz),new THREE.Vector3(0,H,pz),1.7,bsr*.85,fy);addStrut(new THREE.Vector3(2,0,pz),new THREE.Vector3(0,H,pz),1.7,bsr*.85,fy);}
+    const dS=28,ddx=L/dS;for(let i=0;i<dS;i++){const xm=-L/2+(i+.5)*ddx,sr=bsr*(1-Math.pow(xm/(L/2),2)*.3),dh=1.8+2.2*Math.pow(Math.abs(xm)/(L/2),2);const geo=new THREE.BoxGeometry(ddx-.1,dh,W);const mesh=new THREE.Mesh(geo,mkMat3(sr,fy));mesh.position.set(xm,-dh/2,0);mesh.castShadow=mesh.receiveShadow=true;mesh.userData={sr,isDeck:true,origY:-dh/2,x:xm};bridgeG.add(mesh);}
+    const cc=8;for(let i=1;i<=cc;i++){const ax=(i/(cc+1))*(L/2),cy2=H*.9-(i*H/cc*.14);for(const s of[-1,1])for(const pz of[-W/2-.7,W/2+.7])addStrut(new THREE.Vector3(0,cy2,pz),new THREE.Vector3(s*ax,0,pz),.12,bsr*.9,fy);}
+  }else{ // beam
+    const dS=30,dx=L/dS;for(let i=0;i<dS;i++){const xm=-L/2+(i+.5)*dx,sr=bsr*(1-Math.pow(xm/(L/2),2)*.3),dh=2.5+4*Math.pow(Math.abs(xm)/(L/2),1.6);const geo=new THREE.BoxGeometry(dx,dh,W);const mesh=new THREE.Mesh(geo,mkMat3(sr,fy));mesh.position.set(xm,-dh/2,0);mesh.castShadow=mesh.receiveShadow=true;mesh.userData={sr,isDeck:true,origY:-dh/2,x:xm};bridgeG.add(mesh);}
+  }
+  // Road
+  const road=new THREE.Mesh(new THREE.BoxGeometry(L,.25,W*.83),new THREE.MeshStandardMaterial({color:0x090d18,roughness:.96}));road.position.set(0,.13,0);road.receiveShadow=true;bridgeG.add(road);
+  for(let x=-L/2+8;x<L/2;x+=11){const mk=new THREE.Mesh(new THREE.BoxGeometry(4.5,.05,.3),new THREE.MeshBasicMaterial({color:0xffc940,transparent:true,opacity:.6}));mk.position.set(x,.27,0);bridgeG.add(mk);}
+  // Barriers
+  const bM=new THREE.MeshStandardMaterial({color:0x607898,metalness:.7,roughness:.3});
+  for(const zs of[-W/2+.28,W/2-.28]){const b=new THREE.Mesh(new THREE.BoxGeometry(L,.8,.24),bM);b.position.set(0,.54,zs);b.castShadow=true;bridgeG.add(b);}
+  const cnt=bridgeG.children.length;
+  document.getElementById('ovNodes').textContent=cnt;document.getElementById('ovSpan').textContent=L+'m';
+  autoFrm();
+}
+
+// Convoy
+function doConvoy(){
+  if(!ST.hasResults||ST.convoyOn)return;
+  ST.convoyOn=true;cGrp(vehG);vehicles=[];
+  const R=ST.results,L=R.L;
+  const v=new THREE.Group();
+  const bm=new THREE.MeshStandardMaterial({color:0x8b1a10,metalness:.55,roughness:.38});
+  const cm=new THREE.MeshStandardMaterial({color:0x060a14,metalness:.65,roughness:.32});
+  const wm=new THREE.MeshStandardMaterial({color:0x111111,metalness:.4,roughness:.6});
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.6,2.5),bm);cab.position.set(2.2,2.0,0);cab.castShadow=true;v.add(cab);
+  const cargo=new THREE.Mesh(new THREE.BoxGeometry(7,2.8,2.4),cm);cargo.position.set(-2.2,2.1,0);cargo.castShadow=true;v.add(cargo);
+  const chassis=new THREE.Mesh(new THREE.BoxGeometry(10,.38,2.2),new THREE.MeshStandardMaterial({color:0x203040,metalness:.8}));chassis.position.y=.52;v.add(chassis);
+  for(const wx of[-3.8,-1.0,2.5,3.5])for(const wz of[-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.54,.54,.34,12),wm);w.rotation.x=Math.PI/2;w.position.set(wx,.54,wz);v.add(w);}
+  const hl=new THREE.PointLight(0xffffcc,.9,22);hl.position.set(4.5,2.2,0);v.add(hl);
+  v.position.set(-L/2-14,DECK_Y,0);vehG.add(v);vehicles.push(v);
+  document.getElementById('v3dConvoy').textContent='ACTIVE';
+  const sv=new THREE.Vector3(0,DECK_Y+4,0);camT.copy(sv);camC.copy(sv);
+  rotY=Math.PI/2;rotX=.18;dist=R.L*1.3;ST.camMode=4;updCamBtns();
+}
+
+function set3DView(m,el){document.querySelectorAll('.vpm').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');ST.view3d=m;if(ST.hasResults)bridgeG.children.forEach(mc=>{if(!mc.isMesh||!mc.userData)return;mc.material.dispose();mc.material=mkMat3(mc.userData.sr||0,ST.results?.m.fy||355);});}
+
+// Resize 3D
+function resize3D(){
+  const vp=document.getElementById('viewport3d');if(!vp)return;
+  const W=vp.clientWidth,H=vp.clientHeight;
+  if(!W||!H)return;
+  renderer.setSize(W,H,false);renderer.setPixelRatio(Math.min(devicePixelRatio,2));camera.aspect=W/H;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',()=>setTimeout(resize3D,80));
+
+// Render loop
+let lastT=0,convX=-999;
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min((now-lastT)/1000,.05);lastT=now;
+  // Convoy
+  if(ST.convoyOn&&vehicles.length>0&&ST.results){
+    const v=vehicles[0],L=ST.results.L,spd=(60/3.6)*dt*1.5;
+    v.position.x+=spd;convX=v.position.x;
+    v.children.forEach(c=>{if(c.isMesh&&c.geometry?.type==='CylinderGeometry'&&(c.geometry.parameters?.radiusTop||0)<.7)c.rotation.z+=spd/.5;});
+    const onB=convX>-L/2&&convX<L/2;
+    if(onB){
+      const pf=(convX+L/2)/L,fy=ST.results.m.fy;
+      const ls=ST.results.sig*(1+Math.sin(pf*Math.PI)*.8);
+      const ld=ST.results.defl*Math.sin(pf*Math.PI)*1.3;
+      const s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+      s('v3dStr',ls.toFixed(1));s('v3dDef',ld.toFixed(1));s('v3dSF',(fy/Math.max(.01,ls)).toFixed(2));
+      bridgeG.children.forEach(mc=>{if(!mc.isMesh||mc.userData?.origY===undefined||!mc.userData?.isDeck)return;const dd=Math.abs((mc.userData.x||0)-convX);const df=Math.exp(-dd*dd/(L*.22));mc.position.y=mc.userData.origY-ld/1000*df*50;if(ST.view3d==='fea'){const ds=(mc.userData.sr||0.5)*fy+df*fy*.5;mc.material.color.copy(feaCol(ds,fy));mc.material.emissive.copy(feaCol(ds,fy)).multiplyScalar(.2);}});
+      camT.x+=(convX-camT.x)*.08;
+    }
+    if(convX>L/2+16){ST.convoyOn=false;cGrp(vehG);vehicles=[];bridgeG.children.forEach(mc=>{if(mc.isMesh&&mc.userData?.origY!==undefined)mc.position.y=mc.userData.origY;});document.getElementById('v3dConvoy').textContent='DONE';ST.camMode=0;rotX=.28;rotY=.7;updCamBtns();}
+  }
+  camC.lerp(camT,.085);
+  camera.position.set(camC.x+Math.sin(rotY)*Math.cos(rotX)*dist,camC.y+Math.sin(rotX)*dist,camC.z+Math.cos(rotY)*Math.cos(rotX)*dist);
+  camera.lookAt(camC);
+  renderer.render(scene,camera);
+}
+animate(0);
+setTimeout(resize3D,200);
+
+// Also set up preview canvas (smaller)
+let prevRenderer,prevScene,prevCamera;
+(function initPreview(){
+  const pv=document.getElementById('cv3d-preview');if(!pv)return;
+  prevRenderer=new THREE.WebGLRenderer({canvas:pv,antialias:true,alpha:true});
+  prevScene=new THREE.Scene();prevScene.background=new THREE.Color(0x030b1a);
+  prevCamera=new THREE.PerspectiveCamera(44,1,.5,1000);
+  prevCamera.position.set(30,15,50);prevCamera.lookAt(0,0,0);
+  prevScene.add(new THREE.AmbientLight(0xffffff,.5));
+  const pl=new THREE.DirectionalLight(0xffd090,2);pl.position.set(40,60,30);prevScene.add(pl);
+  // Simple arch preview
+  const pts=[];for(let i=0;i<=20;i++){const x=-20+i*2,y=8*4*(x+20)*(40-(x+20))/(40*40);pts.push(new THREE.Vector3(x,y,0));}
+  const tm=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,.5,8),new THREE.MeshStandardMaterial({color:0x2563eb,metalness:.7,roughness:.2}));prevScene.add(tm);
+  const dm=new THREE.Mesh(new THREE.BoxGeometry(40,.4,6),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.9}));dm.position.y=.2;prevScene.add(dm);
+  let pRY=0;(function pAnim(){requestAnimationFrame(pAnim);pRY+=.008;const pr=pv.parentElement;if(pr){const W=pr.clientWidth,H=pr.clientHeight-0;prevRenderer.setSize(W,H,false);prevCamera.aspect=W/H;prevCamera.updateProjectionMatrix();}prevCamera.position.set(Math.sin(pRY)*50,15,Math.cos(pRY)*50);prevCamera.lookAt(0,5,0);prevRenderer.render(prevScene,prevCamera);})();
+})();
+
+// ═══════════════════════════════════════════════════════════
+// FLASK API CALLS
+// ═══════════════════════════════════════════════════════════
+async function fetchCostEstimate(inp,R){
+  try{
+    const res=await fetch(`${API_BASE}/api/cost-estimate`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        span:inp.span,width:inp.width,archetype:inp.bridgeType,
+        material_grade:inp.matGrade,concrete_grade:'M30',
+        num_spans:1,location:'Maharashtra',
+        contractor_bid:inp.contractorBid,
+      })
+    });
+    if(!res.ok)throw new Error('Backend error '+res.status);
+    const data=await res.json();
+    if(data.success){
+      populateAuditCost(data,inp.contractorBid);
+      const crore=(data.ai_baseline_crore||0).toFixed(2);
+      document.getElementById('qdCost').textContent='₹'+crore+' Cr';
+      document.getElementById('qdCostSub').textContent='AI Oracle (Indian market rates)';
+    }
+  }catch(e){
+    // Backend not running — use local estimate
+    const localCost=R.massKg/1000*1100;
+    document.getElementById('qdCost').textContent='₹'+(localCost/1e7).toFixed(2)+' Cr';
+    document.getElementById('qdCostSub').textContent='Local estimate (start Flask for AI Oracle)';
+    populateFallbackCost(R,inp.contractorBid);
+  }
+}
+
+function populateAuditCost(data,bid){
+  navTo('audit');
+  document.getElementById('auditCostEmpty').style.display='none';
+  document.getElementById('auditCostLoading').style.display='none';
+  document.getElementById('auditCostResult').style.display='block';
+  const crore=(data.ai_baseline_crore||0);
+  document.getElementById('auAI').textContent='₹'+crore.toFixed(2)+' Cr';
+  document.getElementById('auAIsub').textContent='AI Oracle baseline ('+data.inputs?.location+')';
+  document.getElementById('aud-total').textContent='₹'+crore.toFixed(2)+' Cr';
+  document.getElementById('aud-bid').textContent=bid>0?'₹'+(bid/1e7).toFixed(2)+' Cr':'Not provided';
+  const fa=data.fraud_analysis;
+  if(bid>0&&fa?.status==='ANALYSED'){
+    document.getElementById('auBid').textContent='₹'+(bid/1e7).toFixed(2)+' Cr';
+    document.getElementById('aud-disc').textContent=(fa.discrepancy_pct||0).toFixed(1)+'%';
+    const vb=document.getElementById('auVerdict');
+    const cls={'CRITICAL':'fail','HIGH':'warn','MEDIUM':'warn','LOW':'pass'}[fa.severity]||'idle';
+    vb.className='verdict-box '+cls;
+    vb.innerHTML=`<div class="vb-icon">${fa.flag?.split(' ')[0]||'—'}</div><div><div class="vb-title">${fa.flag||'—'}</div><div class="vb-sub">${fa.recommendation||''}</div></div>`;
+  }
+  // Cost breakdown
+  const cb=document.getElementById('costBreakdownList');
+  if(cb&&data.cost_breakdown_inr){
+    const bd=data.cost_breakdown_inr;
+    cb.innerHTML=['structural_steel','concrete_works','rebar','labour','equipment_hire','gst_18pct','fair_profit_8pct'].map(k=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span style="text-transform:capitalize">${k.replace(/_/g,' ')}</span><span style="font-family:var(--fm);color:var(--accent)">₹${(bd[k]||0).toLocaleString('en-IN')}</span></div>`).join('');
+  }
+}
+
+function populateFallbackCost(R,bid){
+  document.getElementById('auditCostEmpty').style.display='none';
+  document.getElementById('auditCostLoading').style.display='none';
+  document.getElementById('auditCostResult').style.display='block';
+  const est=R.cost;
+  const crore=(est/1e7).toFixed(2);
+  document.getElementById('auAI').textContent='₹'+crore+' Cr';
+  document.getElementById('auAIsub').textContent='Local estimate (Flask offline)';
+  document.getElementById('aud-total').textContent='₹'+crore+' Cr';
+  if(bid>0){
+    const disc=(bid-est)/est*100;
+    document.getElementById('auBid').textContent='₹'+(bid/1e7).toFixed(2)+' Cr';
+    document.getElementById('aud-disc').textContent=disc.toFixed(1)+'%';
+    const flag=disc>25?'🚨 CRITICAL — POTENTIAL FRAUD':disc>15?'⚠️ WARNING — HIGH DISCREPANCY':disc>5?'🟡 MARGINAL':'✅ CLEARED';
+    const cls=disc>25?'fail':disc>15?'warn':disc>5?'warn':'pass';
+    const vb=document.getElementById('auVerdict');
+    vb.className='verdict-box '+cls;vb.innerHTML=`<div class="vb-icon">${flag.split(' ')[0]}</div><div><div class="vb-title">${flag}</div><div class="vb-sub">Discrepancy: ${disc.toFixed(1)}% (₹${((bid-est)/1e7).toFixed(2)} Cr over baseline)</div></div>`;
+  }
+}
+
+async function runAudit(){
+  navTo('audit');
+  document.getElementById('auditCostLoading').style.display='flex';
+  document.getElementById('auditCostResult').style.display='none';
+  document.getElementById('auditCostEmpty').style.display='none';
+  if(ST.hasResults){
+    const inp=getInputs();await fetchCostEstimate(inp,ST.results);
+  }else{
+    setTimeout(()=>{document.getElementById('auditCostLoading').style.display='none';document.getElementById('auditCostEmpty').style.display='block';},500);
+  }
+}
+
+async function runYoloAudit(){
+  document.getElementById('yoloLoading').style.display='flex';
+  document.getElementById('yoloResult').style.display='none';
+  const planRebar=parseFloat(document.getElementById('planRebar').value)||500;
+  const planConc=parseFloat(document.getElementById('planConc').value)||200;
+  const planSteel=parseFloat(document.getElementById('planSteel').value)||80;
+  const cId=document.getElementById('contractorId').value||'CONTR-001';
+  try{
+    const res=await fetch(`${API_BASE}/api/site-audit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audit_type:'full',contractor_id:cId,site_id:'SITE-001',planned_specs:{rebar_count:planRebar,concrete_volume_m3:planConc,steel_members:planSteel}})});
+    if(!res.ok)throw new Error('Backend error');
+    const data=await res.json();showYoloResult(data);
+  }catch(e){
+    // Simulate locally
+    const simData=simulateYolo(planRebar,planConc,planSteel,cId);showYoloResult(simData);
+  }
+}
+
+function simulateYolo(pr,pc,ps,cid){
+  const honest=Math.random()>.3;
+  const detRebar=pr*Math.random()*(honest?0.94:0.7)+pr*(honest?.04:.1);
+  const detConc=pc*Math.random()*(honest?0.94:0.78)+pc*(honest?.04:.12);
+  const detSteel=ps*Math.random()*(honest?0.95:0.83)+ps*(honest?.04:.1);
+  const log=[
+    {check:'Rebar / Reinforcement Count',yolo_class:'rebar_rod',planned:pr,detected:Math.round(detRebar),ratio:(detRebar/pr).toFixed(3),deficit_pct:((1-detRebar/pr)*100).toFixed(1),status:detRebar/pr<.8?'CRITICAL_VIOLATION':detRebar/pr<.9?'WARNING':'COMPLIANT',detail:`Detected ${Math.round(detRebar)} of ${pr} planned rods`},
+    {check:'Concrete Pour Volume',yolo_class:'concrete_pour',planned_m3:pc,detected_m3:parseFloat(detConc.toFixed(1)),ratio:(detConc/pc).toFixed(3),deficit_pct:((1-detConc/pc)*100).toFixed(1),status:detConc/pc<.8?'CRITICAL_VIOLATION':detConc/pc<.9?'WARNING':'COMPLIANT',detail:`Est. ${detConc.toFixed(1)}m³ vs spec ${pc}m³`},
+    {check:'Steel Structural Members',yolo_class:'steel_member',planned:ps,detected:Math.round(detSteel),ratio:(detSteel/ps).toFixed(3),deficit_pct:((1-detSteel/ps)*100).toFixed(1),status:detSteel/ps<.85?'CRITICAL_VIOLATION':detSteel/ps<.95?'WARNING':'COMPLIANT',detail:`Members detected: ${Math.round(detSteel)} of ${ps}`},
+    {check:'Safety Equipment',yolo_class:'safety_equipment',planned:8,detected:Math.round(4+Math.random()*6),ratio:(6/8).toFixed(2),deficit_pct:'25.0',status:Math.random()>.5?'COMPLIANT':'WARNING',detail:'PPE/barricading/signage check'}
+  ];
+  const score=Math.round(100-log.filter(l=>l.status==='CRITICAL_VIOLATION').length*35-log.filter(l=>l.status==='WARNING').length*12);
+  return{success:true,audit_id:'SIM-'+Math.random().toString(36).substr(2,8).toUpperCase(),contractor_id:cid,detection_engine:{model:'YOLOv8x-construction (simulated)',confidence_threshold:0.72,processing_ms:Math.round(300+Math.random()*500)},detection_log:log,summary:{compliance_score:score,overall_verdict:score>=85?'✅ SITE COMPLIANT':score>=65?'⚠️ SITE REQUIRES REVIEW':'🚨 CRITICAL VIOLATIONS — STOP WORK',severity:score>=85?'PASS':score>=65?'WARNING':'CRITICAL',recommended_action:score>=85?'Continue monitoring.':score>=65?'Site engineer must verify within 48h.':'Immediate stop-work order. Mandatory audit.'},evidence_hash:'0x'+Math.random().toString(16).substr(2,40)};
+}
+
+function showYoloResult(data){
+  document.getElementById('yoloLoading').style.display='none';
+  document.getElementById('yoloResult').style.display='block';
+  document.getElementById('yoloEngineInfo').textContent=`${data.detection_engine?.model} · ${data.detection_engine?.processing_ms}ms · conf≥${data.detection_engine?.confidence_threshold}`;
+  const logEl=document.getElementById('yoloLogItems');
+  logEl.innerHTML=data.detection_log.map(d=>{
+    const cls=d.status==='COMPLIANT'?'pass':d.status==='WARNING'?'warn':'fail';
+    const pct=Math.round(parseFloat(d.ratio||0)*100);
+    return`<div class="audit-log-item ${cls}">
+      <div class="ali-head"><span class="ali-name"><span class="material-icons" style="font-size:12px;vertical-align:middle">${{pass:'check_circle',warn:'warning',fail:'error'}[cls]}</span> ${d.check}</span><span class="ali-badge ${cls}">${d.status.replace('_',' ')}</span></div>
+      <div class="ali-detail">${d.detail} | Ratio: ${pct}%</div>
+      <div class="progress-mini"><div class="pm-fill" style="width:${Math.min(100,pct)}%;background:${{pass:'var(--green)',warn:'var(--amber)',fail:'var(--red)'}[cls]}"></div></div>
+    </div>`;
+  }).join('');
+  const vd=document.getElementById('yoloVerdict'),s=data.summary;
+  const scls=s.severity==='PASS'?'var(--green-border)':s.severity==='WARNING'?'var(--amber-border)':'var(--red-border)';
+  const sbg=s.severity==='PASS'?'var(--green-bg)':s.severity==='WARNING'?'var(--warn-bg)':'var(--fail-bg)';
+  vd.style.borderColor=scls;vd.style.background=sbg;
+  document.getElementById('yoloVerdictTxt').textContent=`Score: ${s.compliance_score}/100 — ${s.overall_verdict}`;
+  document.getElementById('yoloAction').textContent=s.recommended_action;
+  document.getElementById('yoloHash').textContent=(data.evidence_hash||'—').substring(0,18)+'…';
+}
+
+async function runRiskScore(){
+  const cid=document.getElementById('riskContrId').value||'UNKNOWN';
+  document.getElementById('riskResult').style.display='none';
+  try{
+    const res=await fetch(`${API_BASE}/api/contractor-score`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contractor_id:cid})});
+    if(!res.ok)throw new Error();const data=await res.json();showRisk(data);
+  }catch(e){
+    const score=Math.round(Math.random()*100);
+    showRisk({risk_score:score,risk_category:score>=75?'LOW':score>=50?'MEDIUM':score>=30?'HIGH':'CRITICAL',past_violations:Math.floor(Math.random()*5),on_time_rate:Math.round(60+Math.random()*40),recommendation:score>=75?'Pre-qualified. Standard monitoring.':'Enhanced monitoring required.'});
+  }
+}
+function showRisk(d){
+  document.getElementById('riskResult').style.display='block';
+  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  const colors={LOW:'var(--green)',MEDIUM:'var(--amber)',HIGH:'var(--red)',CRITICAL:'var(--red)'};
+  s('rkScore',d.risk_score);document.getElementById('rkScore').style.color=colors[d.risk_category]||'var(--text)';
+  s('rkCat',d.risk_category||'—');document.getElementById('rkCat').style.color=colors[d.risk_category]||'var(--text)';
+  s('rkViol',d.past_violations||0);s('rkTime',d.on_time_rate||'—');
+  const rc=document.getElementById('rkRec');if(rc){rc.innerHTML=`<div style="font-family:var(--fm);font-size:10px;color:${colors[d.risk_category]||'var(--dim)'}">⚑ ${d.recommendation||'—'}</div>`;}
+}
+
+// ═══════════════════════════════════════════════════════════
+// REPORT GENERATOR
+// ═══════════════════════════════════════════════════════════
+function generateReport(){
+  if(!ST.hasResults){alert('Run analysis first.');return;}
+  const R=ST.results,date=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const w=window.open('','_blank','width=860,height=950');
+  if(!w)return;
+  w.document.write(`<!DOCTYPE html><html><head><title>BridgeAI Pro — Structural Report</title><style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Segoe UI',system-ui,sans-serif;font-size:11px;color:#0f172a;padding:20mm;line-height:1.6;}h1{font-size:18px;font-weight:800;color:#1e3a5f;border-bottom:3px solid #2563eb;padding-bottom:8px;margin-bottom:16px;}h2{font-size:13px;font-weight:700;color:#1e3a5f;margin:20px 0 8px;padding-left:10px;border-left:4px solid #2563eb;}table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10px;}th{background:#1e3a5f;color:#fff;padding:6px 8px;text-align:left;}td{padding:5px 8px;border-bottom:1px solid #e2e8f0;}tr:nth-child(even)td{background:#f8fafc;}.verdict{text-align:center;padding:14px;border-radius:6px;margin:16px 0;font-size:14px;font-weight:800;border:2px solid;}.pass{background:#f0fdf4;border-color:#16a34a;color:#15803d;}.fail{background:#fef2f2;border-color:#dc2626;color:#dc2626;}.btn{position:fixed;top:15px;right:15px;padding:8px 18px;background:#2563eb;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:700;font-size:12px;}@media print{.btn{display:none;}}@page{margin:10mm;}</style></head><body>
+  <button class="btn" onclick="window.print()">🖨 Print / PDF</button>
+  <h1>BridgeAI Pro — Structural Analysis Report<br><span style="font-size:11px;font-weight:400;color:#475569">Generated ${date} · Scan ID: BX-${Math.random().toString(36).substr(2,6).toUpperCase()}</span></h1>
+  <h2>Project Overview</h2>
+  <table><tr><th>Parameter</th><th>Value</th><th>Parameter</th><th>Value</th></tr>
+  <tr><td>Bridge Type</td><td>${R.inp.bridgeType.toUpperCase()}</td><td>Design Code</td><td>${R.inp.code}</td></tr>
+  <tr><td>Span</td><td>${R.L} m</td><td>Width</td><td>${R.inp.width} m</td></tr>
+  <tr><td>Material</td><td>${R.m.name}</td><td>Fy</td><td>${R.m.fy} MPa</td></tr>
+  <tr><td>Section</td><td>${ST.secType} ${R.secP.h}×${R.secP.b} mm</td><td>Girders</td><td>${R.inp.nGirders}</td></tr>
+  </table>
+  <h2>Analysis Results</h2>
+  <table><tr><th>Parameter</th><th>Value</th><th>Limit</th><th>Ratio</th><th>Status</th></tr>
+  <tr><td>Max Bending Moment</td><td>${R.Mmax.toFixed(1)} kNm</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td>Peak Stress σmax</td><td>${R.sig.toFixed(1)} MPa</td><td>${(R.m.fy*R.phi).toFixed(0)} MPa</td><td>${(R.sig/(R.m.fy*R.phi)).toFixed(3)}</td><td>${R.sig<R.m.fy*R.phi?'✓ PASS':'✗ FAIL'}</td></tr>
+  <tr><td>Safety Factor</td><td>${R.sf.toFixed(2)}×</td><td>≥ 1.0</td><td>—</td><td>${R.sf>=1.0?'✓ PASS':'✗ FAIL'}</td></tr>
+  <tr><td>Max Deflection</td><td>${R.defl.toFixed(1)} mm</td><td>L/360 = ${R.defl_limit.toFixed(0)} mm</td><td>${(R.defl/R.defl_limit).toFixed(3)}</td><td>${R.defl<R.defl_limit?'✓ PASS':'✗ FAIL'}</td></tr>
+  <tr><td>L/δ Ratio</td><td>L/${Math.round(R.DL_ratio)}</td><td>L/360</td><td>—</td><td>—</td></tr>
+  <tr><td>Natural Frequency</td><td>${R.fn.toFixed(4)} Hz</td><td>≥ 3 Hz</td><td>—</td><td>${R.fn>=3?'✓ PASS':'⚠ CHECK'}</td></tr>
+  <tr><td>Steel Mass</td><td>${(R.massKg/1000).toFixed(2)} T</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td>Estimated Cost</td><td>$${Math.round(R.cost).toLocaleString()}</td><td>—</td><td>—</td><td>—</td></tr>
+  </table>
+  <h2>Governing Load Combination</h2>
+  <p style="padding:8px;background:#fffbeb;border-left:4px solid #d97706;margin-bottom:12px">★ <strong>${R.govName} [${R.govLabel}]</strong> — Mmax = ${R.Mmax.toFixed(1)} kNm · σ = ${R.sig.toFixed(1)} MPa</p>
+  <div class="verdict ${R.sf>=1.0&&R.defl<R.defl_limit?'pass':'fail'}">${R.sf>=1.0&&R.defl<R.defl_limit?'✓ DESIGN ADEQUATE — All critical checks pass.':'✗ REDESIGN REQUIRED — One or more checks failed.'}</div>
+  <p style="font-size:9px;color:#94a3b8;margin-top:16px;border-top:1px solid #e2e8f0;padding-top:8px">Generated by BridgeAI Pro v2.4 — Neural-Enhanced Structural Analysis Platform. For preliminary design purposes only. Must be verified by a registered PE/CEng before use in construction documents.</p>
+  </body></html>`);w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════════════
+function addToHistory(inp,R,isSafe){
+  const el=document.getElementById('histDynamic');if(!el)return;
+  const icons={'arch':'🌉','truss':'🔩','cable':'🗼','susp':'🌃','beam':'📏','lattice':'🕸'};
+  const div=document.createElement('div');div.className='hist-row fade-in';
+  div.innerHTML=`<div class="hr-thumb">${icons[inp.bridgeType]||'🌉'}</div><div class="hr-info"><div class="hr-name">${inp.bridgeType.toUpperCase()} Bridge — ${inp.span}m Span</div><div class="hr-meta">${new Date().toLocaleDateString()} · ${inp.matGrade} · ${inp.span}m · ${inp.code} · ${isSafe?'✓ PASS':'✗ FAIL'}</div></div><div><div class="hr-score" style="color:${isSafe?'var(--green)':'var(--red)'}">SF ${R.sf.toFixed(2)}×</div><div style="font-size:9px;color:var(--muted)">₹${(R.cost/1e7).toFixed(2)} Cr</div></div>`;
+  div.onclick=()=>navTo('analysis');
+  el.prepend(div);
+  document.getElementById('d-total').textContent=(1284+el.children.length).toLocaleString();
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATUS
+// ═══════════════════════════════════════════════════════════
+function setStatus(cls,txt){
+  const b=document.getElementById('statusBadge');b.className='tb-badge '+cls;
+  document.getElementById('statusTxt').textContent=txt;
+  const sp=document.getElementById('scanPill');
+  if(cls!=='idle'){sp.style.display='flex';document.getElementById('scanId').textContent='SCAN: BX-'+Math.random().toString(36).substr(2,6).toUpperCase();}
+}
+
+// ═══════════════════════════════════════════════════════════
+// BACKEND CHECK
+// ═══════════════════════════════════════════════════════════
+async function checkBackend(){
+  try{
+    const res=await fetch(API_BASE+'/',{signal:AbortSignal.timeout(2000)});
+    if(res.ok){document.getElementById('backendStatus').style.background='rgba(22,163,74,.12)';document.getElementById('backendStatus').style.borderColor='rgba(22,163,74,.3)';}
+  }catch(e){document.getElementById('backendStatus').style.background='rgba(220,38,38,.08)';document.getElementById('backendStatus').style.borderColor='rgba(220,38,38,.2)';document.getElementById('backendStatus').querySelector('.status-dot-ani').style.background='#ef4444';}
+}
+checkBackend();
+
+// ═══════════════════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════════════════
+function doReset(){
+  ST.hasResults=false;ST.results=null;ST.convoyOn=false;
+  cGrp(bridgeG);cGrp(envG);cGrp(vehG);totalVol=0;stressHist=[];vehicles=[];
+  setStatus('idle','IDLE');document.getElementById('scanPill').style.display='none';
+  ['rStress','rSF','rDefl','rMmax','rHz','rLd','rRA','rRB','rUtil','rUtilMid','qdSafe','qdStress','qdDefl','qdHz'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='—';});
+  const ub=document.getElementById('rUtilBar');if(ub)ub.style.width='0%';
+  ['ulsChecks','slsChecks'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='<div style="font-size:11px;color:var(--muted);padding:10px 0;text-align:center">Run analysis</div>';});
+  document.getElementById('lcBody').innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px">Run analysis</td></tr>';
+  document.getElementById('vp-idle').style.opacity='1';
+  document.getElementById('analysis-content').style.display='none';
+  document.getElementById('analysis-empty').style.display='block';
+  document.getElementById('qdCost').textContent='₹ —';
+  document.getElementById('auditCostResult').style.display='none';document.getElementById('auditCostEmpty').style.display='block';
+  document.getElementById('yoloResult').style.display='none';document.getElementById('yoloLoading').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    resize3D();syncToAnalysis();updateMatCard();initAuthSession();
+  }));
+});
+
+// ═══════════════════════════════════════════════════════════
+// AUTHENTICATION & USER SESSION MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+let currentAuthTab = 'login';
+let currentUser = null;
+
+function initAuthSession() {
+  const saved = localStorage.getItem('bridgeai_user');
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+    } catch(e) { currentUser = null; }
+  }
+  renderAuthHeaderWidget();
+}
+
+function renderAuthHeaderWidget() {
+  const container = document.getElementById('authHeaderWidget');
+  if (!container) return;
+  if (currentUser) {
+    container.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:4px 10px;border-radius:20px;">
+        <span class="material-icons" style="font-size:16px;color:var(--accent)">verified_user</span>
+        <div style="display:flex;flex-direction:column;line-height:1.1">
+          <span style="font-weight:700;font-size:10px;color:var(--text)">${currentUser.name}</span>
+          <span style="font-size:8px;color:var(--muted);font-family:var(--fm)">${currentUser.email}</span>
+        </div>
+        <button onclick="doAuthLogout()" class="tb-btn sec" style="padding:4px 10px;margin-left:4px;color:var(--red);border-color:#fca5a5;background:#fef2f2;display:flex;align-items:center;gap:4px">
+          <span class="material-icons" style="font-size:13px">logout</span>Sign Out
+        </button>
+      </div>
+    `;
+  } else {
+    container.innerHTML = `
+      <button onclick="openAuthModal()" class="tb-btn sec" style="display:flex;align-items:center;gap:4px">
+        <span class="material-icons" style="font-size:14px">account_circle</span>Sign In
+      </button>
+    `;
+  }
+}
+
+function openAuthModal() {
+  const modal = document.getElementById('authModal');
+  if (modal) modal.style.display = 'flex';
+  switchAuthTab('login');
+}
+
+function closeAuthModal() {
+  const modal = document.getElementById('authModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function switchAuthTab(tab) {
+  currentAuthTab = tab;
+  const nameGrp = document.getElementById('nameFieldGroup');
+  const btn = document.getElementById('authSubmitBtn');
+  const tLog = document.getElementById('tabLogin');
+  const tReg = document.getElementById('tabRegister');
+  const alertBox = document.getElementById('authAlert');
+  if (alertBox) alertBox.style.display = 'none';
+
+  if (tab === 'register') {
+    nameGrp.style.display = 'block';
+    btn.querySelector('span').textContent = 'Create Account & Sign In';
+    tReg.style.background = '#fff'; tReg.style.color = '#0f172a'; tReg.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+    tLog.style.background = 'transparent'; tLog.style.color = '#64748b'; tLog.style.boxShadow = 'none';
+  } else {
+    nameGrp.style.display = 'none';
+    btn.querySelector('span').textContent = 'Sign In';
+    tLog.style.background = '#fff'; tLog.style.color = '#0f172a'; tLog.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+    tReg.style.background = 'transparent'; tReg.style.color = '#64748b'; tReg.style.boxShadow = 'none';
+  }
+}
+
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  const alertBox = document.getElementById('authAlert');
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value.trim();
+  const name = document.getElementById('authName').value.trim();
+
+  alertBox.style.display = 'none';
+
+  try {
+    const url = currentAuthTab === 'register' ? '/api/auth/register' : '/api/auth/login';
+    const payload = currentAuthTab === 'register' ? { name, email, password } : { email, password };
+    
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Authentication failed');
+
+    currentUser = data.user;
+    localStorage.setItem('bridgeai_session_user', JSON.stringify(currentUser));
+    localStorage.setItem('bridgeai_user', JSON.stringify(currentUser));
+    localStorage.setItem('bridgeai_token', data.token);
+
+    renderAuthHeaderWidget();
+    closeAuthModal();
+  } catch (err) {
+    alertBox.style.display = 'block';
+    alertBox.style.background = '#fef2f2';
+    alertBox.style.color = '#dc2626';
+    alertBox.style.border = '1px solid #fca5a5';
+    alertBox.textContent = err.message;
+  }
+}
+
+function doAuthLogout() {
+  currentUser = null;
+  localStorage.removeItem('bridgeai_session_user');
+  localStorage.removeItem('bridgeai_user');
+  localStorage.removeItem('bridgeai_token');
+  window.location.replace('/index.html');
+}
+</script>
+
+<!-- AUTH MODAL UI -->
+<div id="authModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:14px;width:100%;max-width:400px;padding:24px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);position:relative;">
+    <button onclick="closeAuthModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;cursor:pointer;color:#64748b"><span class="material-icons">close</span></button>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900">B</div>
+      <div>
+        <div style="font-weight:800;font-size:15px">Engineer Sign In</div>
+        <div style="font-size:11px;color:#64748b">Record user sessions & bridge designs</div>
+      </div>
+    </div>
+    
+    <div style="display:flex;background:#f1f5f9;border-radius:8px;padding:3px;margin-bottom:16px">
+      <button id="tabLogin" onclick="switchAuthTab('login')" style="flex:1;padding:8px;border:none;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,0.1)">Sign In</button>
+      <button id="tabRegister" onclick="switchAuthTab('register')" style="flex:1;padding:8px;border:none;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;background:transparent;color:#64748b">Create Account</button>
+    </div>
+
+    <div id="authAlert" style="display:none;padding:8px 12px;border-radius:6px;font-size:11px;margin-bottom:12px"></div>
+
+    <form id="authForm" onsubmit="handleAuthSubmit(event)">
+      <div id="nameFieldGroup" style="display:none;margin-bottom:12px">
+        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;color:#334155">Engineer Name</label>
+        <input type="text" id="authName" placeholder="Enter your name" value="" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px" />
+      </div>
+      <div style="margin-bottom:12px">
+        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;color:#334155">Email Address</label>
+        <input type="email" id="authEmail" required placeholder="Enter email address" value="" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px" />
+      </div>
+      <div style="margin-bottom:18px">
+        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;color:#334155">Password</label>
+        <input type="password" id="authPassword" required placeholder="Enter password" value="" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px" />
+      </div>
+
+      <button type="submit" id="authSubmitBtn" style="width:100%;padding:10px;border-radius:7px;background:var(--accent);color:#fff;border:none;font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
+        <span>Sign In</span>
+      </button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

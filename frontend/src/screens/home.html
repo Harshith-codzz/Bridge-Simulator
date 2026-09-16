@@ -1,0 +1,283 @@
+<style>
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glass-card {
+            background: rgba(31, 31, 39, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .status-pulse {
+            box-shadow: 0 0 0 0 rgba(192, 193, 255, 0.4);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(192, 193, 255, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(192, 193, 255, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(192, 193, 255, 0); }
+        }
+        body {
+            background-color: #0b0f19;
+            color: #e4e1ed;
+        }
+    
+</style>
+
+<!-- SideNavBar -->
+<aside class="h-screen w-20 fixed left-0 top-0 bg-surface-container/80 dark:bg-surface-container/80 backdrop-blur-xl border-r border-white/10 shadow-sm flex flex-col items-center py-8 gap-y-6 z-50">
+<div class="mb-4">
+<span class="font-headline-md text-headline-md text-primary font-bold tracking-tighter">B</span>
+</div>
+<nav class="flex flex-col gap-y-4 w-full px-2">
+<!-- Active: Dashboard -->
+<button class="flex flex-col items-center justify-center p-3 text-primary bg-secondary-container/20 rounded-xl transition-colors hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-caps text-label-caps mt-1">DASHBOARD</span>
+</button>
+<button class="flex flex-col items-center justify-center p-3 text-on-surface-variant hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">add_box</span>
+<span class="font-label-caps text-label-caps mt-1">NEW</span>
+</button>
+<button class="flex flex-col items-center justify-center p-3 text-on-surface-variant hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">history</span>
+<span class="font-label-caps text-label-caps mt-1">HISTORY</span>
+</button>
+<button class="flex flex-col items-center justify-center p-3 text-on-surface-variant hover:bg-surface-variant/50 transition-colors scale-95 active:scale-90 duration-200">
+<span class="material-symbols-outlined">health_and_safety</span>
+<span class="font-label-caps text-label-caps mt-1">HEALTH</span>
+</button>
+</nav>
+<div class="mt-auto">
+<div class="w-10 h-10 rounded-full border border-primary/20 overflow-hidden">
+<img alt="Engineer Profile" class="w-full h-full object-cover" data-alt="A professional headshot of a structural engineer in a clean, high-tech office setting. The lighting is crisp and cool, emphasizing a technical and modern atmosphere. The individual is wearing professional attire, and the background features blurred monitors with complex architectural blueprints in deep blue and indigo tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB66RBVxtd7EaivTyVYN4En6v0JYe48TZ1OOg9An8ScMEb85OApPuXDAnhbmf35xGh__qDxtIvlSTuN82SKYVj-TH5FaBSsR4umZ-cOyA4C5p7wMml9-0qAbytRKQdIUYcrQ7laFSWl1qJi-jKk5nrNaV221HqpaAgcQWOyQMnj3J7IQZ4rWfVAvOVREIOMIodXw3-7iJIxTQUj_-q2vc6vFGwA5JMb9jMIEv6jchxwMx-E-FfFr7rtyzURvBHqjzH6aCjSe9PVCRE"/>
+</div>
+</div>
+</aside>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 w-[calc(100%-80px)] h-16 bg-surface/50 dark:bg-surface/50 backdrop-blur-md border-b border-white/5 flex justify-between items-center px-10 ml-20 z-40">
+<div class="flex items-center gap-4">
+<h1 class="font-headline-sm text-headline-sm text-on-surface font-bold">BridgeAI Dashboard</h1>
+<div class="flex items-center px-3 py-1 bg-surface-container-high rounded-full gap-2">
+<div class="w-2 h-2 rounded-full bg-primary status-pulse"></div>
+<span class="font-label-caps text-label-caps text-primary">Backend Connected</span>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="text-on-surface-variant hover:text-surface-tint transition-opacity duration-300">
+<span class="material-symbols-outlined">sensors</span>
+</button>
+<button class="text-on-surface-variant hover:text-surface-tint transition-opacity duration-300">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+<button class="px-6 py-2 bg-gradient-to-r from-primary to-secondary-container text-on-primary font-label-caps text-label-caps rounded-lg hover:brightness-110 transition-all">
+                GET STARTED
+            </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="pt-24 pl-24 pr-10 pb-10 min-h-screen">
+<div class="max-w-[1400px] mx-auto grid grid-cols-12 gap-gutter">
+<!-- Hero Overview Card -->
+<section class="col-span-12 glass-panel rounded-xl p-8 flex flex-col md:flex-row gap-8 items-center overflow-hidden relative">
+<div class="flex-1 z-10">
+<span class="font-label-caps text-label-caps text-primary mb-2 block">STRUCTURAL ANALYSIS SUITE V2.4 PRO</span>
+<h2 class="font-display-lg text-display-lg text-white mb-4">Precision Engineering <br/>at Scale.</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl mb-8">
+                        Deploy neural-enhanced stress simulations across your entire bridge infrastructure portfolio with real-time feedback and predictive safety scoring.
+                    </p>
+<div class="flex gap-4">
+<button class="px-8 py-3 bg-primary text-on-primary font-label-caps text-label-caps rounded-xl hover:scale-105 transition-transform">RUN NEW SIMULATION</button>
+<button class="px-8 py-3 glass-card text-white font-label-caps text-label-caps rounded-xl hover:bg-white/10 transition-colors">VIEW ALL PROJECTS</button>
+</div>
+</div>
+<div class="w-full md:w-[450px] h-[300px] rounded-xl overflow-hidden relative shadow-2xl z-10 border border-white/10">
+<img alt="Bridge Analysis" class="w-full h-full object-cover grayscale opacity-60 hover:grayscale-0 transition-all duration-700" data-alt="A hyper-realistic 3D technical rendering of a modern suspension bridge under a dark indigo night sky. The bridge structure is highlighted with neon violet wireframe lines indicating structural stress points. Soft glowing nodes appear at key joints, and the overall aesthetic is clean, sophisticated, and technically precise, utilizing a deep slate and indigo color palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEQtj8H1xHa_nWmRA4y-ZyWKKbmh4pRRU4FPyduc5qjQR5BwusxsSZlLKZ6Me_xp5trU5xa9eGfvwiBJiUFCtgY7_NkpR3t0yfdqNI6gZw8JFhvVZJh8VKXQe8gGuX-V5xFjJU8ztR7QdlJ_mGi8XXXmoptVLAx1gfWSp8hiwuuVUtfAPr1tRi33sQ_CZ7Y4kWyn4duyueCOUczWsS4kZB4kR6cwwHvodaaa199LyhMvNdo2Fev-aC9_HRCpTOPYpGSF4nOn0YSaY"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface to-transparent"></div>
+<div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-white/60">ACTIVE SCAN</span>
+<span class="font-data-mono text-data-mono text-primary">ID: BX-902-ST</span>
+</div>
+<div class="h-10 w-24 bg-primary/20 backdrop-blur-md border border-primary/40 rounded flex items-center justify-center">
+<span class="font-data-mono text-data-mono text-primary">98.4% SAFE</span>
+</div>
+</div>
+</div>
+<!-- Atmospheric background glow -->
+<div class="absolute -top-24 -right-24 w-96 h-96 bg-primary/10 blur-[100px] rounded-full"></div>
+</section>
+<!-- Quick Stats Bento Grid -->
+<div class="col-span-12 md:col-span-4 glass-card rounded-xl p-6 flex flex-col justify-between group hover:border-primary/30 transition-colors">
+<div class="flex justify-between items-start">
+<span class="material-symbols-outlined text-primary text-3xl">architecture</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">TOTAL DESIGNS</span>
+</div>
+<div class="mt-8">
+<div class="font-display-lg text-display-lg text-white">1,284</div>
+<div class="flex items-center gap-1 text-primary mt-2">
+<span class="material-symbols-outlined text-sm">trending_up</span>
+<span class="font-data-mono text-data-mono">+12% from last month</span>
+</div>
+</div>
+</div>
+<div class="col-span-12 md:col-span-4 glass-card rounded-xl p-6 flex flex-col justify-between group hover:border-primary/30 transition-colors">
+<div class="flex justify-between items-start">
+<span class="material-symbols-outlined text-primary text-3xl">security</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">AVG SAFETY SCORE</span>
+</div>
+<div class="mt-8">
+<div class="font-display-lg text-display-lg text-white">96.8<span class="text-headline-md">%</span></div>
+<div class="flex items-center gap-1 text-primary mt-2">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+<span class="font-data-mono text-data-mono">Compliant with ISO-9001</span>
+</div>
+</div>
+</div>
+<div class="col-span-12 md:col-span-4 glass-card rounded-xl p-6 flex flex-col justify-between group hover:border-primary/30 transition-colors">
+<div class="flex justify-between items-start">
+<span class="material-symbols-outlined text-primary text-3xl">precision_manufacturing</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">SIMULATIONS RUN</span>
+</div>
+<div class="mt-8">
+<div class="font-display-lg text-display-lg text-white">42,501</div>
+<div class="flex items-center gap-1 text-on-surface-variant mt-2">
+<span class="material-symbols-outlined text-sm">schedule</span>
+<span class="font-data-mono text-data-mono">Last 24h: 342 active</span>
+</div>
+</div>
+</div>
+<!-- World Map & Projects -->
+<section class="col-span-12 lg:col-span-8 glass-panel rounded-xl overflow-hidden flex flex-col">
+<div class="p-6 border-b border-white/5 flex justify-between items-center">
+<h3 class="font-label-caps text-label-caps text-white">GLOBAL PROJECT LOCATIONS</h3>
+<div class="flex gap-2">
+<button class="p-1 hover:bg-white/5 rounded"><span class="material-symbols-outlined text-sm">zoom_in</span></button>
+<button class="p-1 hover:bg-white/5 rounded"><span class="material-symbols-outlined text-sm">zoom_out</span></button>
+</div>
+</div>
+<div class="relative h-[400px] w-full bg-[#090c12]">
+<div class="absolute inset-0 opacity-40 grayscale pointer-events-none">
+<!-- Simulated Map Texture with SVG or Background -->
+<div class="w-full h-full" style="background-image: radial-gradient(rgba(192, 193, 255, 0.1) 1px, transparent 1px); background-size: 20px 20px;"></div>
+</div>
+<div class="absolute inset-0 flex items-center justify-center overflow-hidden">
+<img alt="Global Map" class="w-full h-full object-cover opacity-20 mix-blend-screen" data-alt="A stylized high-tech world map presented in a minimalist dark interface style. The landmasses are rendered in deep slate grey with subtle glowing violet outlines. Key metropolitan areas are highlighted with small pulsing Primary Indigo nodes. The overall atmosphere is technical and global, following a dark mode glassmorphism aesthetic with a 12-column fluid grid feel." data-location="Global" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBi6SimfBAnpgBIgboGmphMnhaJ5d1UU2DeAh9ENpuBDpR3M9ONQNYIsn206A7AhxYg5UfrSoMP3TQP-n4iSCHIVGe5NG6Isx4WWqBr1EIBjnsIjzk90naCOFup9dAlRfF6JjXglVPARZ01IJ__24o741Gjn9_LwTKE6huEDU8yY49AlH5lZJ6b_1P3GhL9SJPWqG9eDi-vzRREoHtI06lx6-18CuWYgpr5zbC7-U1ypXJrsRco7Ykb-wSFCJP0EAvt_KGInSZVQnQ"/>
+</div>
+<!-- Dynamic Map Pins -->
+<div class="absolute top-1/4 left-1/3 group cursor-pointer">
+<div class="w-3 h-3 bg-primary rounded-full status-pulse"></div>
+<div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-surface-container border border-white/10 p-2 rounded hidden group-hover:block z-20 w-32 shadow-xl">
+<span class="font-label-caps text-[10px] block text-primary">NEW YORK, US</span>
+<span class="font-data-mono text-[10px] text-white">Verrazzano-Narrows</span>
+</div>
+</div>
+<div class="absolute bottom-1/3 left-1/2 group cursor-pointer">
+<div class="w-3 h-3 bg-primary rounded-full status-pulse" style="animation-delay: 0.5s"></div>
+<div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-surface-container border border-white/10 p-2 rounded hidden group-hover:block z-20 w-32 shadow-xl">
+<span class="font-label-caps text-[10px] block text-primary">LONDON, UK</span>
+<span class="font-data-mono text-[10px] text-white">Tower Bridge Ext.</span>
+</div>
+</div>
+<div class="absolute top-1/2 right-1/4 group cursor-pointer">
+<div class="w-3 h-3 bg-primary rounded-full status-pulse" style="animation-delay: 1s"></div>
+<div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-surface-container border border-white/10 p-2 rounded hidden group-hover:block z-20 w-32 shadow-xl">
+<span class="font-label-caps text-[10px] block text-primary">TOKYO, JP</span>
+<span class="font-data-mono text-[10px] text-white">Rainbow Bridge</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Recent Activity List -->
+<aside class="col-span-12 lg:col-span-4 glass-panel rounded-xl flex flex-col">
+<div class="p-6 border-b border-white/5 flex justify-between items-center">
+<h3 class="font-label-caps text-label-caps text-white">RECENT ACTIVITY</h3>
+<span class="material-symbols-outlined text-on-surface-variant">filter_list</span>
+</div>
+<div class="flex-1 overflow-y-auto p-2">
+<div class="space-y-1">
+<!-- Activity Item 1 -->
+<div class="p-4 rounded-lg hover:bg-white/5 transition-colors group cursor-pointer">
+<div class="flex justify-between items-start mb-1">
+<span class="font-body-md text-white group-hover:text-primary transition-colors">Analysis Complete: BK-77</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">2M AGO</span>
+</div>
+<p class="font-body-md text-sm text-on-surface-variant">Structural integrity verified at 99.2% load capacity.</p>
+<div class="mt-2 flex gap-2">
+<span class="px-2 py-0.5 bg-green-500/10 text-green-400 font-label-caps text-[9px] rounded uppercase">Safe</span>
+<span class="px-2 py-0.5 bg-primary/10 text-primary font-label-caps text-[9px] rounded uppercase">High Precision</span>
+</div>
+</div>
+<!-- Activity Item 2 -->
+<div class="p-4 rounded-lg hover:bg-white/5 transition-colors group cursor-pointer">
+<div class="flex justify-between items-start mb-1">
+<span class="font-body-md text-white group-hover:text-primary transition-colors">System Alert: Node 404</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">45M AGO</span>
+</div>
+<p class="font-body-md text-sm text-on-surface-variant">Sensor latency detected in Shanghai regional cluster.</p>
+<div class="mt-2 flex gap-2">
+<span class="px-2 py-0.5 bg-error-container text-error font-label-caps text-[9px] rounded uppercase">Warning</span>
+</div>
+</div>
+<!-- Activity Item 3 -->
+<div class="p-4 rounded-lg hover:bg-white/5 transition-colors group cursor-pointer">
+<div class="flex justify-between items-start mb-1">
+<span class="font-body-md text-white group-hover:text-primary transition-colors">New Design Uploaded</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">3H AGO</span>
+</div>
+<p class="font-body-md text-sm text-on-surface-variant">Architect J. Doe uploaded 'Golden Gate Refit V4'.</p>
+<div class="mt-2 flex gap-2">
+<span class="px-2 py-0.5 bg-surface-variant text-on-surface-variant font-label-caps text-[9px] rounded uppercase">In Review</span>
+</div>
+</div>
+<!-- Activity Item 4 -->
+<div class="p-4 rounded-lg hover:bg-white/5 transition-colors group cursor-pointer">
+<div class="flex justify-between items-start mb-1">
+<span class="font-body-md text-white group-hover:text-primary transition-colors">Safety Report Exported</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">5H AGO</span>
+</div>
+<p class="font-body-md text-sm text-on-surface-variant">Project 'Aethra Span' compliance docs generated.</p>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-white/5">
+<button class="w-full py-2 font-label-caps text-label-caps text-primary hover:bg-primary/10 rounded transition-colors">VIEW ALL HISTORY</button>
+</div>
+</aside>
+</div>
+</main>
+<!-- Floating Quick Action (Dashboard Context) -->
+<button class="fixed bottom-10 right-10 w-14 h-14 bg-primary text-on-primary rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50 group">
+<span class="material-symbols-outlined text-3xl">add</span>
+<div class="absolute right-full mr-4 bg-surface-container text-white px-4 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap border border-white/10 font-label-caps text-label-caps shadow-xl">
+            NEW ANALYSIS
+        </div>
+</button>
+<script>
+        // Simple micro-interaction for stats update
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('translate-y-0', 'opacity-100');
+                    entry.target.classList.remove('translate-y-10', 'opacity-0');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.glass-card').forEach(el => {
+            el.classList.add('transition-all', 'duration-700', 'translate-y-10', 'opacity-0');
+            observer.observe(el);
+        });
+
+        // Atmospheric mouse glow effect
+        document.addEventListener('mousemove', (e) => {
+            const x = e.clientX;
+            const y = e.clientY;
+            // You could add a subtle div that follows the mouse with low opacity blur
+        });
+    </script>
